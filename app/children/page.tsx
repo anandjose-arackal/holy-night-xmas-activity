@@ -53,7 +53,10 @@ export default function Children() {
     setLang(c.lang);
     const known = children?.find((x) => x.id === c.id);
     if (known && c.id !== current) setSwitched(known); // a switch: say who is taking part now
-    setTimeout(() => router.push("/home"), known && c.id !== current ? 1300 : 350);
+    // A full load, not router.push: Next keeps visited pages alive (cacheComponents), and they would still hold
+    // the previous child's progress, XP and village, even saving it under the new child.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the full load is the point
+    setTimeout(() => location.assign("/home"), known && c.id !== current ? 1300 : 350);
   }
 
   const addForm = (
@@ -209,7 +212,7 @@ export default function Children() {
       )}
 
       <footer className={`${parch} mt-auto flex flex-col gap-2 p-4 text-sm`}>
-        <button type="button" className={pill} onClick={() => signOut().then(() => router.replace("/"))}>
+        <button type="button" className={pill} onClick={() => signOut().then(() => location.replace("/"))}>
           {t.signOut}
         </button>
         <Link href="/privacy" className="text-center underline">
@@ -222,7 +225,7 @@ export default function Children() {
           onClick={() =>
             confirm(t.confirmDelete) &&
             deleteAccount().then(
-              () => router.replace("/"),
+              () => location.replace("/"), // full load: drop the kept-alive pages of this account
               (e) => fail(e),
             )
           }
