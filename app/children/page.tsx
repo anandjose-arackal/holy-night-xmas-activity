@@ -26,6 +26,15 @@ export default function Children() {
   const [current, setCurrent] = useState<string | null>(null); // the child taking part on this device
   const [switched, setSwitched] = useState<Child | null>(null); // the "Now taking part" card shown before Home opens
   useEffect(() => setCurrent(localStorage.getItem("child")), []); // eslint-disable-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+  // Back from Home restores this page as it was left (browser cache), card and all: close the card.
+  useEffect(() => {
+    const reset = () => {
+      setSwitched(null);
+      setCurrent(localStorage.getItem("child"));
+    };
+    addEventListener("pageshow", reset);
+    return () => removeEventListener("pageshow", reset);
+  }, []);
 
   useEffect(() => {
     (async () => {
