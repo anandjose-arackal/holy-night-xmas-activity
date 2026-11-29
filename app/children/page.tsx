@@ -197,10 +197,19 @@ export default function Children() {
                 <RegionPicker parishId={c.parish_id ?? null} onChange={(p) => run(() => setChildParish(c.id, p))} />
                 <button
                   type="button"
-                  className="min-h-11 self-start px-2 text-sm text-ink-soft underline"
-                  onClick={() => confirm(t.confirmRemove) && run(() => removeChild(c.id))}
+                  className="min-h-11 self-start px-2 text-sm font-semibold text-crimson underline"
+                  onClick={() => {
+                    // Typing DELETE, not a tap on OK: a child's whole season is lost.
+                    if (prompt(t.confirmRemove)?.trim().toUpperCase() !== "DELETE") return;
+                    removeChild(c.id).then(() => {
+                      if (c.id !== current) return setVersion((v) => v + 1);
+                      // The child taking part is gone: a full load drops pages still holding them.
+                      localStorage.removeItem("child");
+                      location.reload();
+                    }, fail);
+                  }}
                 >
-                  {t.remove}
+                  {t.deleteChild}
                 </button>
               </div>
             </details>
