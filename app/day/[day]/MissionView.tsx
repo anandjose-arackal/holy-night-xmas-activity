@@ -40,19 +40,20 @@ const secondBtn =
 /** One parchment section with a round icon badge; a green tick once its step is done. */
 function Part({ icon, title, done, children }: { icon: ReactNode; title: string; done?: boolean; children: ReactNode }) {
   return (
-    <section className={`${parch} flex gap-3 p-4`}>
-      <span
-        aria-hidden
-        className={`flex size-11 shrink-0 items-center justify-center rounded-full border-[3px] border-[#f5c542] text-white shadow ${
-          done ? "bg-[#2f7a3b]" : "bg-gradient-to-b from-[#d8333a] to-crimson-dark"
-        }`}
-      >
-        {done ? <CheckIcon width={22} height={22} strokeWidth={3} /> : icon}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+    // Badge beside the title only; the content below uses the card's full width (narrow phones).
+    <section className={`${parch} flex flex-col gap-2 p-4`}>
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className={`flex size-11 shrink-0 items-center justify-center rounded-full border-[3px] border-[#f5c542] text-white shadow ${
+            done ? "bg-[#2f7a3b]" : "bg-gradient-to-b from-[#d8333a] to-crimson-dark"
+          }`}
+        >
+          {done ? <CheckIcon width={22} height={22} strokeWidth={3} /> : icon}
+        </span>
         <h2 className="font-display text-lg font-black text-crimson-dark">{title}</h2>
-        {children}
       </div>
+      {children}
     </section>
   );
 }
