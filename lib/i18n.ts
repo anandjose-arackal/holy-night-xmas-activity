@@ -270,6 +270,19 @@ const en = {
   yourRank: "Your Rank",
   noParish: "No parish chosen",
   noBoard: "Nobody is on the board yet.",
+  villageLevel: "Village level",
+  levelUp: "Level up!",
+  levelUpBody: "Your village is now level {n}. Keep going!",
+  yay: "Yay!",
+  dailyGift: "Daily gift",
+  openChest: "Open today's gift",
+  chestOpened: "Opened today. Come back tomorrow!",
+  chestHint: "Tap the gift for bonus XP!",
+  open: "Open",
+  level: "Level",
+  upgrade: "Upgrade",
+  maxLevel: "Top level!",
+  upgradeHint: "Upgrade to make it bigger and shinier.",
 };
 
 const ml: typeof en = {
@@ -538,6 +551,19 @@ const ml: typeof en = {
   yourRank: "നിന്റെ സ്ഥാനം",
   noParish: "ഇടവക തിരഞ്ഞെടുത്തിട്ടില്ല",
   noBoard: "ബോർഡിൽ ഇതുവരെ ആരുമില്ല.",
+  villageLevel: "ഗ്രാമ ലെവൽ",
+  levelUp: "ലെവൽ അപ്പ്!",
+  levelUpBody: "നിന്റെ ഗ്രാമം ഇപ്പോൾ ലെവൽ {n}. തുടരുക!",
+  yay: "ഹായ്!",
+  dailyGift: "ഇന്നത്തെ സമ്മാനം",
+  openChest: "ഇന്നത്തെ സമ്മാനം തുറക്കുക",
+  chestOpened: "ഇന്ന് തുറന്നു. നാളെ വീണ്ടും വരൂ!",
+  chestHint: "ബോണസ് XP-ക്കായി സമ്മാനത്തിൽ തൊടുക!",
+  open: "തുറക്കുക",
+  level: "ലെവൽ",
+  upgrade: "അപ്ഗ്രേഡ്",
+  maxLevel: "ഏറ്റവും ഉയർന്ന ലെവൽ!",
+  upgradeHint: "അപ്ഗ്രേഡ് ചെയ്താൽ വലുതും തിളക്കമുള്ളതുമാകും.",
 };
 
 const ui = { en, ml };

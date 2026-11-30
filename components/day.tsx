@@ -111,7 +111,8 @@ export function XpPill({ xp, className = "" }: { xp: number | string; className?
   return (
     <span className={`${xpPill} ${className}`}>
       <StarIcon width={18} height={18} fill="#f5c542" stroke="#9a6a12" />
-      {xp} XP
+      {/* keyed by the value, so the number bumps whenever XP changes */}
+      <span key={xp} className="inline-block animate-[bump_.5s_ease-out] motion-reduce:animate-none">{xp}</span> XP
     </span>
   );
 }

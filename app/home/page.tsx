@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { BookIcon, CheckIcon, Chevron, GearIcon, HeartIcon, ListIcon, Ribbon, StarIcon, TabBar, XpPill } from "@/components/day";
+import { DailyChest, LevelBadge, LevelUp } from "@/components/Game";
 import { LangToggle } from "@/components/LangToggle";
 import { TreasureArt } from "@/components/TreasureArt";
 import { missions } from "@/content/missions";
 import { type FullProgress, getParish, loadProgress, setChildLang } from "@/lib/data";
 import { REAL_DAYS, TRIAL_DAYS, isTrial, shownDay, todayDay } from "@/lib/game/unlock";
-import { STEPS, XP, balance, currentStreak, type Step } from "@/lib/game/xp";
+import { STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { avatars, parch, pill, redBtn, tag } from "@/lib/ui";
@@ -129,6 +130,7 @@ export default function Home() {
             {prog && (
               <p className="flex flex-wrap gap-2 text-sm font-bold">
                 <XpPill xp={balance(prog)} className="min-h-7 text-sm" />
+                <LevelBadge xp={earned(prog)} className="text-sm" />
                 <span className="inline-flex min-h-7 items-center rounded-full border-[3px] border-[#f5c542] bg-white/80 px-2">
                   🔥 {currentStreak(prog.onTimeDays.filter((d) => d >= (prog.xpFrom ?? 1)), today)} {t.streak}
                 </span>
@@ -136,6 +138,15 @@ export default function Home() {
             )}
           </div>
         </section>
+
+        {prog && today > TRIAL_DAYS && (
+          <DailyChest
+            childId={child.id}
+            opened={prog.chestXp[today]}
+            onOpened={(xp) => setProg((p) => p && { ...p, chestXp: { ...p.chestXp, [today]: xp } })}
+          />
+        )}
+        {prog && <LevelUp childId={child.id} xp={earned(prog)} />}
 
         {!mission || !m ? (
           <section className={`${parch} p-5 text-center font-display text-lg text-crimson-dark`}>{today === 0 ? `${t.begins} ${date}` : t.allDone}</section>

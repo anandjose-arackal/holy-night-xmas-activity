@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Lang } from "@/content/missions";
 import { type Campaign, DEFAULT_CAMPAIGN, isOpen, TRIAL_DAYS, localDate, now, openDate, todayDay, xpFromDay } from "@/lib/game/unlock";
-import { MASS_HOME, SHARES_A_DAY, SHARE_XP, XP, canBuy, earned, type Progress, type Step } from "@/lib/game/xp";
+import { MASS_HOME, SHARES_A_DAY, SHARE_XP, XP, canBuy, canUpgrade, earned, nextUpgrade, type Progress, type Step, type Upgrade } from "@/lib/game/xp";
 import type { PrayerSet } from "@/content/prayers";
 import { hasBig, prayXp, repsOf } from "@/lib/voice/accumulator";
 import type { TreeState } from "@/lib/tree";
-import type { BonusKey, VillageLayout } from "@/lib/village/layout";
+import type { BonusKey, PieceKey, VillageLayout } from "@/lib/village/layout";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -168,6 +168,8 @@ type LocalProgress = {
   /** Shares that paid, per campaign day. */
   shares: Record<number, number>;
   bonus: BonusKey[];
+  upgrades: Upgrade[];
+  chests: Record<number, number>;
   layout: unknown;
 };
 const progressKey = (id: string) => `progress-${id}`;
@@ -182,6 +184,8 @@ const readProgress = (id: string): LocalProgress => ({
   prayVoice: [],
   shares: {},
   bonus: [],
+  upgrades: [],
+  chests: {},
   layout: null,
   ...JSON.parse(localStorage.getItem(progressKey(id)) ?? "{}"),
 });
@@ -209,6 +213,8 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
       prayVoiceDays: p.prayVoice,
       shareXp: Object.entries(p.shares).reduce((n, [d, x]) => n + (+d >= xpFrom ? x : 0), 0) * SHARE_XP,
       bonus: p.bonus,
+      upgrades: p.upgrades,
+      chestXp: p.chests,
       layout: p.layout,
       xpFrom,
     };
@@ -225,7 +231,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     by<{ data: unknown }>(supabase.from("village_layout").select("data").eq("child_id", child.id).eq("campaign_id", c.id!)),
   ]);
   const of = (s: string) => steps.filter((x) => x.step === s).map((x) => x.day);
-  const xpOf = (s: Step | "pray") => Object.fromEntries(steps.filter((x) => x.step === s && x.xp != null).map((x) => [x.day, x.xp!]));
+  const xpOf = (s: Step | "pray" | "chest") => Object.fromEntries(steps.filter((x) => x.step === s && x.xp != null).map((x) => [x.day, x.xp!]));
   return {
     taskDays: tasks.map((t) => t.day),
     readDays: of("read"),
@@ -237,7 +243,10 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     prayXp: xpOf("pray"),
     prayVoiceDays: steps.filter((x) => x.step === "pray" && x.speech_seconds != null).map((x) => x.day),
     shareXp: steps.filter((x) => x.step.startsWith("share") && x.day >= xpFrom).reduce((n, x) => n + (x.xp ?? 0), 0),
-    bonus: bonus.map((b) => b.item),
+    // Upgrades share the bonus table (SQL 020): "up2:snowman".
+    bonus: bonus.map((b) => b.item).filter((i) => !i.startsWith("up")),
+    upgrades: bonus.map((b) => b.item as string).filter((i): i is Upgrade => /^up[23]:/.test(i)),
+    chestXp: xpOf("chest"),
     layout: layout[0]?.data ?? null,
     xpFrom,
   };
@@ -303,6 +312,39 @@ export async function buyBonus(child: Child, item: BonusKey) {
   }
   const { error } = await supabase.rpc("buy_bonus", { p_child: child.id, p_item: item });
   if (error) throw error;
+}
+
+/** The next level of a village piece. The database checks the XP and that Lv 2 comes before Lv 3. */
+export async function upgradePiece(child: Child, key: PieceKey) {
+  if (!supabase) {
+    if (todayDay(DEFAULT_CAMPAIGN) <= TRIAL_DAYS) throw new Error("shop opens on 1 December");
+    const p = await loadProgress(child);
+    const next = nextUpgrade(p.upgrades, key);
+    if (!next || !canUpgrade(p, key)) throw new Error("not enough XP");
+    const local = readProgress(child.id);
+    return writeProgress(child.id, { ...local, upgrades: [...local.upgrades, next.item] });
+  }
+  const next = nextUpgrade((await loadProgress(child)).upgrades, key);
+  if (!next) return;
+  const { error } = await supabase.rpc("buy_bonus", { p_child: child.id, p_item: next.item });
+  if (error) throw error;
+}
+
+const CHEST = [5, 10, 10, 15, 15, 20, 25]; // mirrored in SQL 020 open_chest
+
+/** Today's gift chest: returns its XP, or 0 if it was already opened today (or the season is not on). */
+export async function openChest(id: string): Promise<number> {
+  if (!supabase) {
+    const day = todayDay(DEFAULT_CAMPAIGN);
+    const p = readProgress(id);
+    if (day <= TRIAL_DAYS || p.chests[day] != null) return 0;
+    const xp = CHEST[Math.floor(Math.random() * CHEST.length)];
+    writeProgress(id, { ...p, chests: { ...p.chests, [day]: xp } });
+    return xp;
+  }
+  const { data, error } = await supabase.rpc("open_chest", { p_child: id });
+  if (error) throw error;
+  return data as number;
 }
 
 /** The database keeps only pieces the child has unlocked. */

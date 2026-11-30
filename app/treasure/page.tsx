@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackIcon, CheckIcon, VillageIcon, Divider, Ribbon, TabBar, XpPill, roundBtn } from "@/components/day";
+import { useConfetti } from "@/components/Game";
 import { TreasureArt } from "@/components/TreasureArt";
+import { play } from "@/lib/sound";
 import { buyBonus, type FullProgress, loadProgress } from "@/lib/data";
 import { DAYS, TRIAL_DAYS, dayLabel, isChristmas, todayDay } from "@/lib/game/unlock";
 import { PRICES, balance, canBuy, massGifts } from "@/lib/game/xp";
@@ -21,6 +23,7 @@ export default function Treasure() {
   const [picked, setPicked] = useState<PieceKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const confetti = useConfetti();
   useEffect(() => {
     if (ctx) loadProgress(ctx.child).then(setProg, () => setError(true));
   }, [ctx]);
@@ -41,6 +44,8 @@ export default function Treasure() {
       await buyBonus(child, k);
       setProg((p) => p && { ...p, bonus: [...p.bonus, k] });
       setPicked(k);
+      confetti.burst();
+      play("shine");
     } catch {
       setError(true);
     }
@@ -164,6 +169,7 @@ export default function Treasure() {
         )}
 
         <TabBar current="treasure" />
+        {confetti.node}
       </div>
     </main>
   );
