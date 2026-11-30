@@ -34,6 +34,7 @@ export default function Admin() {
     setMeta({ accounts: body.accounts, daily: body.daily ?? {} });
     setStatus("ok");
   }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- load() fetches the session and the rows; the demo-mode error is its only state set before an await
   useEffect(() => void load(), [load]);
 
   async function signIn(e: React.FormEvent) {
