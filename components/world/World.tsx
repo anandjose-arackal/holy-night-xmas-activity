@@ -218,6 +218,10 @@ type Props = {
   onApi: (patch: Partial<WorldApi>) => void;
   onPick: (what: Pickable) => void;
   onMove: (key: PieceKey, at: [number, number, number], painting: PaintingKey) => void;
+  /** Upgrade level of each piece (1 when missing). */
+  levels: Partial<Record<PieceKey, number>>;
+  /** A piece was tapped outside arrange mode. */
+  onTapPiece: (key: PieceKey) => void;
   onMiss: () => void;
   onTreeTap: (anchor: number) => void;
   onOrnamentDown: (anchor: number, e: PointerEvent) => void;
@@ -252,6 +256,8 @@ function Village(props: Props) {
           arranging={props.arranging}
           night={night}
           onMove={(key, at) => props.onMove(key, at, k)}
+          levels={props.levels}
+          onTapPiece={props.onTapPiece}
         />
         {props.showStar && (
           <P.Pick onPick={() => onPick("star")}>

@@ -52,3 +52,28 @@ test("from 1 December trial-day XP stops counting; during the trial it counts", 
   assert.equal(earned(p), 3 * 20 + 2 * 10 + 40 + 20 + 25); // trial still on (xpFrom 1): all of it, streak of 3
   assert.equal(earned({ ...p, xpFrom: 3 }), 20 + 10 + 20); // 1 December: only day 3, no streak bonus
 });
+
+test("the daily chest adds its XP from xpFrom on", async () => {
+  assert.equal(earned({ ...emptyProgress(), chestXp: { 1: 10, 3: 15 }, xpFrom: 3 }), 15);
+});
+
+test("upgrades cost 50 then 100 and stop at level 3", async () => {
+  const { nextUpgrade, pieceLevel, canUpgrade, spent } = await import("./xp.ts");
+  assert.equal(pieceLevel([], "snowman"), 1);
+  assert.deepEqual(nextUpgrade([], "snowman"), { item: "up2:snowman", level: 2, price: 50 });
+  assert.deepEqual(nextUpgrade(["up2:snowman"], "snowman"), { item: "up3:snowman", level: 3, price: 100 });
+  assert.equal(nextUpgrade(["up2:snowman", "up3:snowman"], "snowman"), null);
+  assert.equal(spent(["snowman"], ["up2:snowman", "up3:snowman"]), 40 + 50 + 100);
+  const p = { ...emptyProgress(), readDays: [1, 2, 3, 4, 5], upgrades: [] as never[] }; // 50 XP
+  assert.equal(canUpgrade(p, "tree"), true);
+  assert.equal(balance({ ...p, upgrades: ["up2:tree"] }), 0);
+});
+
+test("village level grows with earned XP and reports progress to the next", async () => {
+  const { villageLevel } = await import("./xp.ts");
+  assert.deepEqual(villageLevel(0), { level: 1, from: 0, to: 60, progress: 0 });
+  assert.equal(villageLevel(59).level, 1);
+  assert.equal(villageLevel(60).level, 2);
+  assert.equal(villageLevel(105).progress, 0.5);
+  assert.deepEqual(villageLevel(5000), { level: 10, from: 2000, to: null, progress: 1 });
+});

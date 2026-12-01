@@ -72,18 +72,20 @@ export function MissionView({ mission }: { mission: Mission }) {
   const ctx = useChild();
   const [prog, setProg] = useState<FullProgress | null>(null);
   const [busy, setBusy] = useState<Step | null>(null);
-  const [quizOk, setQuizOk] = useState(false);
+  const [solved, setSolved] = useState<string[]>([]); // keys of the quiz questions answered
+  const [advanced, setAdvanced] = useState<string[]>([]); // answered and moved past: the next question slides in
   const [error, setError] = useState(false);
   const [sheet, setSheet] = useState<"pray" | "share" | null>(null);
   const xpPop = useXpPop();
   // The day's Gospel in the Syro-Malabar calendar (content/readings.ts), its Malayalam text from the POC Bible.
   const gospel = GOSPEL[mission.day];
-  const [gospelText, setGospelText] = useState<string | null>(null);
+  const [gospelVerses, setGospelVerses] = useState<{ verse: number; text: string }[]>([]);
+  const gospelText = gospelVerses.map((v) => v.text).join(" ") || null;
   useEffect(() => {
     const at = gospel ? parseRef(gospel.ref) : null;
     if (!at) return;
     readChapter(at.b, at.c).then(
-      (vs) => setGospelText(vs.filter((v) => at.verses.includes(v.verse)).map((v) => v.text).join(" ") || null),
+      (vs) => setGospelVerses(vs.filter((v) => at.verses.includes(v.verse))),
       () => {}, // no text: the reference and its link still show
     );
   }, [gospel]);
@@ -133,7 +135,22 @@ export function MissionView({ mission }: { mission: Mission }) {
   const quiz = quote
     ? makeQuiz(quote.text, Object.entries(QUIZ).filter(([d]) => +d !== day).map(([, q]) => pickLang(q!).blank), day, quote.blank)
     : makeQuiz(m.verse, missions.filter((o) => o.day !== day).map((o) => o[lang].verse), day);
-  const quizRef = quote?.ref ?? m.ref;
+  // Two more questions from the day's Syro-Malabar Gospel (Malayalam), on the words picked in content/readings.ts;
+  // the wrong choices are the other days' picked words.
+  const gospelBook = gospel?.ml.split(":")[0];
+  const otherPicks = Object.entries(GOSPEL).filter(([d]) => +d !== day).flatMap(([, g]) => g!.quiz.map(([, w]) => w));
+  const quizzes = [
+    ...(gospel?.quiz ?? []).flatMap(([verse, word]) => {
+      const text = gospelVerses.find((v) => v.verse === verse)?.text;
+      return text ? [{ key: `g${verse}`, quiz: makeQuiz(text, otherPicks, day * 100 + verse, word), ref: `${gospelBook}:${verse}`, title: gospel?.title }] : [];
+    }),
+    { key: "main", quiz, ref: quote?.ref ?? m.ref, title: quote?.title },
+  ].filter((q): q is typeof q & { quiz: NonNullable<typeof quiz> } => !!q.quiz);
+  const quizOk = quizzes.every((q) => solved.includes(q.key));
+  // One question at a time: the first one not moved past, else the last.
+  const nextQ = quizzes.findIndex((q) => !advanced.includes(q.key));
+  const qi = nextQ < 0 || done("read") ? quizzes.length - 1 : nextQ;
+  const curQ = quizzes[qi];
   const firstOpen = STEP_ORDER.findIndex((s) => !done(s));
   const at = pick ?? (firstOpen < 0 ? 2 : firstOpen);
   // Change step: back to the top first, so the new card slides in where the eye is.
@@ -300,10 +317,31 @@ export function MissionView({ mission }: { mission: Mission }) {
                       </button>
                     </div>
                     <p className="leading-relaxed">{m.reflection}</p>
-                    {quiz && <VerseQuiz key={`${day}-${lang}`} quiz={quiz} quoteRef={quizRef} quoteTitle={quote?.title} solved={quizOk || done("read")} onSolved={() => setQuizOk(true)} />}
+                    {curQ && (
+                      <div className="flex flex-col gap-2">
+                        {quizzes.length > 1 && (
+                          <div className="flex items-center justify-center gap-2" aria-label={`${qi + 1} / ${quizzes.length}`}>
+                            {quizzes.map((q, i) => (
+                              <span key={q.key} className={`h-2.5 rounded-full transition-all ${i === qi ? "w-6 bg-crimson-dark" : solved.includes(q.key) || done("read") ? "w-2.5 bg-[#2f7a3b]" : "w-2.5 bg-rim"}`} />
+                            ))}
+                            <span className="ml-1 text-sm font-bold text-ink-soft">{qi + 1} / {quizzes.length}</span>
+                          </div>
+                        )}
+                        <div key={curQ.key} className="animate-[slide-in_.4s_ease-out] motion-reduce:animate-none">
+                          <VerseQuiz key={`${day}-${lang}-${curQ.key}`} quiz={curQ.quiz} quoteRef={curQ.ref} quoteTitle={curQ.title}
+                            solved={solved.includes(curQ.key) || done("read")}
+                            onSolved={() => {
+                              const k = curQ.key;
+                              setSolved((s) => [...s, k]);
+                              // Let the child see the right word fill in, then slide to the next question.
+                              setTimeout(() => setAdvanced((a) => [...a, k]), 1200);
+                            }} />
+                        </div>
+                      </div>
+                    )}
                     {done("read") ? (
                       <Done label={`${t.newOrnament} ${TREE_NAMES[reward.tree][lang]}`} />
-                    ) : (quizOk || !quiz) && (
+                    ) : quizOk && (
                       <button type="button" className={ghostBtn} disabled={!!busy} onClick={() => finish("read")}>
                         {t.readDone} · +{XP.read} XP
                       </button>

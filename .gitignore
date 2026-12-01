@@ -50,3 +50,8 @@ next-env.d.ts
 /public/vad/
 # POC Bible as static files for demo mode (scripts/import-bible.mjs --static)
 /public/bible/
+
+# day videos: copies of app assets, data and renders (npm run data recreates them)
+/day-videos/public/
+/day-videos/out/
+/day-videos/src/days.json

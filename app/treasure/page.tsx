@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackIcon, CheckIcon, VillageIcon, Divider, Ribbon, TabBar, XpPill, roundBtn } from "@/components/day";
+import { BadgeTile, useConfetti } from "@/components/Game";
+import { badgeStatus } from "@/lib/game/badges";
 import { TreasureArt } from "@/components/TreasureArt";
+import { play } from "@/lib/sound";
 import { buyBonus, type FullProgress, loadProgress } from "@/lib/data";
 import { DAYS, TRIAL_DAYS, dayLabel, isChristmas, todayDay } from "@/lib/game/unlock";
 import { PRICES, balance, canBuy, massGifts } from "@/lib/game/xp";
@@ -21,6 +24,7 @@ export default function Treasure() {
   const [picked, setPicked] = useState<PieceKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const confetti = useConfetti();
   useEffect(() => {
     if (ctx) loadProgress(ctx.child).then(setProg, () => setError(true));
   }, [ctx]);
@@ -41,6 +45,8 @@ export default function Treasure() {
       await buyBonus(child, k);
       setProg((p) => p && { ...p, bonus: [...p.bonus, k] });
       setPicked(k);
+      confetti.burst();
+      play("shine");
     } catch {
       setError(true);
     }
@@ -52,7 +58,7 @@ export default function Treasure() {
       key={k}
       type="button"
       aria-pressed={sel === k}
-      onClick={() => setPicked(k)}
+      onClick={() => (setPicked(k), setError(false))}
       aria-label={locked ? `${t.locked} ${PIECES[k].name[lang]}` : PIECES[k].name[lang]}
       className={`relative flex flex-col items-center gap-0.5 rounded-2xl border-2 px-1 pt-2 pb-1.5 text-center shadow-[0_3px_8px_rgba(60,30,5,0.18)] transition active:scale-95 ${
         sel === k
@@ -121,6 +127,18 @@ export default function Treasure() {
           </div>
         </section>
 
+        <section className={`${parch} flex flex-col gap-3 p-4`} aria-labelledby="badges-title">
+          <h2 id="badges-title" className="text-center font-display text-xl font-black text-crimson-dark">
+            {t.badges} · {badgeStatus(prog).filter((s) => s.won).length}/{badgeStatus(prog).length}
+          </h2>
+          <p className="-mt-2 text-center text-sm text-ink-soft">{t.badgesNote}</p>
+          <ul className="grid grid-cols-3 gap-2.5">
+            {badgeStatus(prog).map(({ badge: b, n }) => (
+              <BadgeTile key={b.key} icon={b.icon} name={b.name} desc={b.desc[lang]} n={n} goal={b.goal} />
+            ))}
+          </ul>
+        </section>
+
         {selPiece && sel && (
           <section className={`${parch} sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 p-4`} aria-live="polite">
             <div className="flex items-center gap-3">
@@ -164,6 +182,7 @@ export default function Treasure() {
         )}
 
         <TabBar current="treasure" />
+        {confetti.node}
       </div>
     </main>
   );

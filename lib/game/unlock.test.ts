@@ -73,5 +73,5 @@ test("29-30 November are trial days; 1 December is Day 1 and XP counts from it",
   assert.equal(dayLabel(2, { day: "Day" }), "Day T2");
   assert.equal(dayLabel(3, { day: "Day" }), "Day 1");
   assert.equal(xpFromDay(2), 1);
-  assert.equal(xpFromDay(3), 3);
+  assert.equal(xpFromDay(3), 1); // trial-day XP kept
 });

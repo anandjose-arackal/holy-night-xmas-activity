@@ -1,7 +1,7 @@
 // XP, streaks and the bonus shop. Mirrored in supabase/migrations/003_steps_xp_village.sql (child_xp, buy_bonus):
 // change both together.
 
-import { MASS_GIFTS, type BonusKey, type StreakKey } from "../village/layout.ts"; // relative: the tests run in plain Node
+import { MASS_GIFTS, type BonusKey, type PieceKey, type StreakKey } from "../village/layout.ts"; // relative: the tests run in plain Node
 
 export type Step = "read" | "mass" | "task" | "story";
 export const STEPS: Step[] = ["read", "mass", "task", "story"];
@@ -60,11 +60,15 @@ export type Progress = {
   /** XP from sharing verse pictures (20 a share, at most 3 a day). */
   shareXp: number;
   bonus: BonusKey[];
+  /** Piece upgrades bought with XP: "up2:snowman", "up3:snowman". Stored with the bonus items (SQL 020). */
+  upgrades: Upgrade[];
+  /** XP from the daily gift chest, per campaign day (SQL 020 open_chest). */
+  chestXp: Record<number, number>;
   /** The first day whose XP counts (lib/game/unlock.ts xpFromDay): 1 during the trial days, then 3. */
   xpFrom?: number;
 };
 
-export const emptyProgress = (): Progress => ({ taskDays: [], readDays: [], massDays: [], storyDays: [], onTimeDays: [], massOnTimeDays: [], massXp: {}, prayXp: {}, prayVoiceDays: [], shareXp: 0, bonus: [] });
+export const emptyProgress = (): Progress => ({ taskDays: [], readDays: [], massDays: [], storyDays: [], onTimeDays: [], massOnTimeDays: [], massXp: {}, prayXp: {}, prayVoiceDays: [], shareXp: 0, bonus: [], upgrades: [], chestXp: {} });
 
 /** Longest run of consecutive day numbers. */
 export function longestRun(days: number[]) {
@@ -99,6 +103,7 @@ export function earned(p: Progress) {
     n(p.readDays).length * XP.read +
     n(p.massDays).reduce((sum, d) => sum + (p.massXp[d] ?? 10), 0) +
     Object.entries(p.prayXp).reduce((sum, [d, x]) => sum + (+d >= from ? x : 0), 0) +
+    Object.entries(p.chestXp).reduce((sum, [d, x]) => sum + (+d >= from ? x : 0), 0) +
     p.shareXp + // already counted from xpFrom by loadProgress
     n(p.taskDays).length * XP.task +
     n(p.storyDays).length * XP.story +
@@ -112,6 +117,34 @@ export const massGifts = (massDays: number[]): StreakKey[] => {
   return MASS_GIFTS.filter(([, n]) => run >= n).map(([k]) => k);
 };
 
-export const spent = (bonus: BonusKey[]) => [...new Set(bonus)].reduce((sum, k) => sum + PRICES[k], 0);
-export const balance = (p: Progress) => earned(p) - spent(p.bonus);
+/** Upgrading any village piece: Lv 2 then Lv 3. Mirrored in SQL 020 bonus_price. */
+export type Upgrade = `up${2 | 3}:${PieceKey}`;
+export const UPGRADE_PRICE = { 2: 50, 3: 100 } as const;
+export const MAX_LEVEL = 3;
+export const pieceLevel = (upgrades: string[], k: PieceKey) => (upgrades.includes(`up3:${k}`) ? 3 : upgrades.includes(`up2:${k}`) ? 2 : 1);
+/** The next upgrade of a piece, or null at the top level. */
+export const nextUpgrade = (upgrades: string[], k: PieceKey): { item: Upgrade; level: 2 | 3; price: number } | null => {
+  const lv = pieceLevel(upgrades, k);
+  if (lv >= MAX_LEVEL) return null;
+  const level = (lv + 1) as 2 | 3;
+  return { item: `up${level}:${k}`, level, price: UPGRADE_PRICE[level] };
+};
+
+export const spent = (bonus: BonusKey[], upgrades: Upgrade[] = []) =>
+  [...new Set(bonus)].reduce((sum, k) => sum + PRICES[k], 0) +
+  [...new Set(upgrades)].reduce((sum, u) => sum + UPGRADE_PRICE[u[2] === "3" ? 3 : 2], 0);
+export const balance = (p: Progress) => earned(p) - spent(p.bonus, p.upgrades);
 export const canBuy = (p: Progress, k: BonusKey) => !p.bonus.includes(k) && balance(p) >= PRICES[k];
+export const canUpgrade = (p: Progress, k: PieceKey) => {
+  const n = nextUpgrade(p.upgrades, k);
+  return !!n && balance(p) >= n.price;
+};
+
+/** Village level from all XP earned this season (spending does not lower it), like a town hall. */
+export const LEVELS = [0, 60, 150, 280, 450, 650, 900, 1200, 1550, 2000];
+export function villageLevel(xp: number) {
+  const level = LEVELS.filter((n) => xp >= n).length; // 1..10
+  const from = LEVELS[level - 1];
+  const to = LEVELS[level] ?? null; // null at the top level
+  return { level, from, to, progress: to == null ? 1 : (xp - from) / (to - from) };
+}

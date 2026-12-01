@@ -43,3 +43,24 @@ test("each Bible quote hides its chosen word once, with 4 distinct choices", asy
   }
   }
 });
+
+test("each Gospel quiz pick is a whole word once in its verse, with 4 distinct choices", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { GOSPEL } = await import("../content/readings.ts");
+  const { parseRef } = await import("./bibleStep.ts");
+  const picks = Object.values(GOSPEL).flatMap((g) => g!.quiz.map(([, w]) => w));
+  for (const [day, g] of Object.entries(GOSPEL)) {
+    const at = parseRef(g!.ref)!;
+    const verses: { verse: number; text: string }[] = JSON.parse(readFileSync(new URL(`../public/bible/${at.b}/${at.c}.json`, import.meta.url), "utf8"));
+    assert.equal(g!.quiz.length, 2, `day ${day}`);
+    for (const [v, word] of g!.quiz) {
+      assert.ok(at.verses.includes(v), `day ${day}: verse ${v} is outside ${g!.ref}`);
+      const text = verses.find((x) => x.verse === v)!.text;
+      const quiz = makeQuiz(text, picks.filter((w) => w !== word), Number(day), word)!;
+      assert.equal(quiz.answer, word, `day ${day} ${g!.ref.split(":")[0]}:${v}: "${word}" not a whole word in the verse`);
+      const whole = new RegExp(String.raw`(?<![\p{L}\p{M}‌‍])${word}(?![\p{L}\p{M}‌‍])`, "gu");
+      assert.equal(text.match(whole)?.length, 1, `day ${day}: "${word}" must appear once in verse ${v}`);
+      assert.equal(new Set(quiz.options).size, 4, `day ${day}: ${quiz.options}`);
+    }
+  }
+});

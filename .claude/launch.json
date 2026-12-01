@@ -7,6 +7,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["-e", "require('child_process').spawn('npx next dev -p 3001', { stdio: 'inherit', shell: true, env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '' } })"],
       "port": 3001
+    },
+    {
+      "name": "xmas-promo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "require('child_process').spawn('npx next dev -p 3100', { stdio: 'inherit', shell: true, env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', NEXT_PUBLIC_FAKE_DATE: '2026-12-20' } })"],
+      "port": 3100
     }
   ]
 }

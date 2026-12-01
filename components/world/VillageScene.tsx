@@ -388,7 +388,12 @@ type Props = {
   /** A piece was moved or turned: [u, v, turn]. */
   onMove: (key: PieceKey, at: [number, number, number]) => void;
   night: boolean;
+  levels: Partial<Record<PieceKey, number>>;
+  onTapPiece: (key: PieceKey) => void;
 };
+
+/** Upgraded pieces stand taller; level 3 also sparkles. */
+const LEVEL_SCALE = [1, 1, 1.15, 1.3];
 
 /** Pieces that give light at night: where the flame is (share of the piece's height), glow size, light power. */
 const FLAMES: Partial<Record<PieceKey, { y: number; size: number; power: number; color?: string }>> = {
@@ -409,6 +414,8 @@ export function VillageScene({
   arranging,
   onMove,
   night,
+  levels,
+  onTapPiece,
 }: Props) {
   const { camera, gl } = useThree();
   const controls = useThree((s) => s.controls) as MapControlsImpl | null;
@@ -439,6 +446,7 @@ export function VillageScene({
     setPoke({ key, at: performance.now() });
     const sound = reaction(key)[1];
     if (sound) play(sound);
+    onTapPiece(key);
   };
 
   const down = (hit: PieceKey) => (e: ThreeEvent<PointerEvent>) => {
@@ -530,7 +538,9 @@ export function VillageScene({
         const piece = PIECES[key];
         if (!piece.glb && !STAND_INS[key]) return null; // no model yet (water jar): not shown until one is added
         const [u, w, turn] = at(key);
-        const { position, scale } = place(k, [u, w]);
+        const { position, scale: s0 } = place(k, [u, w]);
+        const lv = levels[key] ?? 1;
+        const scale = s0 * LEVEL_SCALE[lv];
         return (
           <group
             key={key}
@@ -547,6 +557,13 @@ export function VillageScene({
             <group rotation={[0.22, 0, 0]}>
               {arranging && (
                 <HitPad pieceKey={key} height={piece.height} scale={scale} />
+              )}
+              {lv >= 2 && (
+                // Upgraded: a gold ring on the ground, like a plinth.
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+                  <ringGeometry args={[piece.height * 0.36, piece.height * (lv >= 3 ? 0.46 : 0.42), 40]} />
+                  <meshBasicMaterial color="#f5c542" transparent opacity={0.6} toneMapped={false} />
+                </mesh>
               )}
               {fresh === key && (
                 <Spotlight size={piece.height} label={t.newBadge} />
@@ -581,6 +598,9 @@ export function VillageScene({
                         <Sparkles count={24} scale={[piece.height * 1.4, piece.height * 1.6, piece.height * 1.4]} position={[0, piece.height * 0.7, 0]} size={6} speed={0.8} color="#ffe6a8" />
                       )}
                     </>
+                  )}
+                  {lv >= 3 && P.motion.on && (
+                    <Sparkles count={14} scale={[piece.height, piece.height * 1.2, piece.height]} position={[0, piece.height * 0.6, 0]} size={4} speed={0.4} color="#ffe6a8" />
                   )}
                   {night && FLAMES[key] && (
                     <P.NightFlame

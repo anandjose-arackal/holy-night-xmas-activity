@@ -3,14 +3,16 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { LevelBadge, LevelUp, NewBadges, useConfetti } from "@/components/Game";
 import { LangToggle } from "@/components/LangToggle";
+import { TreasureArt } from "@/components/TreasureArt";
 import { LoadingScreen } from "@/components/world/Loading";
 import { OrnamentIcon } from "@/components/world/OrnamentIcon";
 import type { Pickable, Quality, View, WorldApi } from "@/components/world/World";
 import { missions } from "@/content/missions";
-import { type FullProgress, loadProgress, loadTree, saveTree, saveVillage, setChildLang } from "@/lib/data";
-import { REAL_DAYS, dayLabel, isChristmas, isChristmasEve, isTrial, openDate, todayDay } from "@/lib/game/unlock";
-import { balance, massGifts } from "@/lib/game/xp";
+import { type FullProgress, loadProgress, loadTree, saveTree, saveVillage, setChildLang, upgradePiece } from "@/lib/data";
+import { REAL_DAYS, TRIAL_DAYS, dayLabel, isChristmas, isChristmasEve, isTrial, openDate, todayDay } from "@/lib/game/unlock";
+import { MAX_LEVEL, balance, canUpgrade, earned, massGifts, nextUpgrade, pieceLevel } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import {
   LIGHT_COLORS,
@@ -26,7 +28,7 @@ import {
 } from "@/lib/tree";
 import { pill, redBtn } from "@/lib/ui";
 import { CloseIcon, HomeIcon, PencilIcon, SpeakerIcon, XpPill, roundBtn } from "@/components/day";
-import { setMuted, useMuted } from "@/lib/sound";
+import { play, setMuted, useMuted } from "@/lib/sound";
 import { useChild } from "@/lib/useChild";
 import {
   PIECES,
@@ -44,7 +46,7 @@ import {
 
 const World = dynamic(() => import("@/components/world/World"), { ssr: false });
 
-type Panel = { t: "stable" | "star" | "menu" } | { t: "reward"; day: number };
+type Panel = { t: "stable" | "star" | "menu" } | { t: "reward"; day: number } | { t: "piece"; key: PieceKey };
 
 // On Christmas the Holy Family stands in the stable for everyone, placed or not.
 const HOLY: PieceKey[] = ["manger", "mary", "joseph", "baby"];
@@ -89,6 +91,12 @@ export default function Play() {
   // Arriving from a finished task (?place= / ?new=) opens on the whole village; the new piece pops in place, no zoom.
   const [view, setView] = useState<View>(() => (mode === "tree" ? "tree" : "home"));
   const [panel, setPanel] = useState<Panel | null>(fresh ? { t: "reward", day: fresh } : null);
+  const [upgrading, setUpgrading] = useState<"idle" | "busy" | "error">("idle");
+  const confetti = useConfetti();
+  // A new treasure arriving in the village: celebrate it.
+  useEffect(() => {
+    if (fresh || placeKey) setTimeout(confetti.burst, 900);
+  }, [fresh, placeKey, confetti.burst]);
   const [reducedMotion] = useState(() => browser && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [quality, setQuality] = useState<Quality>(() => {
     if (!browser) return "balanced";
@@ -305,6 +313,8 @@ export default function Play() {
           showTree={unlocked.has("tree")}
           showStar={unlocked.has("star")}
           onMove={movePiece}
+          levels={Object.fromEntries(pieces.map((k) => [k, pieceLevel(prog.upgrades, k)]))}
+          onTapPiece={(key) => setPanel({ t: "piece", key })}
           quality={quality}
           reducedMotion={reducedMotion}
           controlsEnabled={!dragging}
@@ -340,6 +350,7 @@ export default function Play() {
             ★ {days.filter((d) => !isTrial(d)).length}/{REAL_DAYS}
           </p>
           <XpPill xp={balance(prog)} className="self-center text-sm" />
+          <LevelBadge xp={earned(prog)} className="hidden self-center text-sm sm:inline-flex" />
           <LangToggle className="px-2 text-xs" onChange={(l) => setChildLang(child.id, l).catch(() => {})} />
           <button type="button" aria-label={t.sound} aria-pressed={!muted} className={`${roundBtn} size-11!`} onClick={() => setMuted(!muted)}>
             <SpeakerIcon off={muted} width={22} height={22} strokeWidth={2.5} />
@@ -478,6 +489,44 @@ export default function Play() {
           )}
         </Sheet>
       )}
+
+      {mode === "world" && panel?.t === "piece" && (() => {
+        const key = panel.key;
+        const lv = pieceLevel(prog.upgrades, key);
+        const next = nextUpgrade(prog.upgrades, key);
+        const shut = today <= TRIAL_DAYS;
+        async function up() {
+          setUpgrading("busy");
+          try {
+            await upgradePiece(child!, key);
+            setProg((p) => p && { ...p, upgrades: [...p.upgrades, next!.item] });
+            setUpgrading("idle");
+            confetti.burst();
+            play("shine");
+          } catch {
+            setUpgrading("error");
+          }
+        }
+        return (
+          <Sheet title={PIECES[key].name[lang]} onClose={home} closeLabel={t.close}>
+            <div className="flex items-center gap-3">
+              <TreasureArt k={key} size={80} label={PIECES[key].name.en} />
+              <div className="flex flex-col gap-1">
+                <p className="font-display text-lg font-black text-crimson-dark" aria-label={`${t.level} ${lv} / ${MAX_LEVEL}`}>
+                  {t.level} {lv} <span aria-hidden className="text-[#e0a21a]">{"★".repeat(lv)}{"☆".repeat(MAX_LEVEL - lv)}</span>
+                </p>
+                <p className="text-sm text-ink-soft">{next ? t.upgradeHint : t.maxLevel}</p>
+              </div>
+            </div>
+            {next && (
+              <button type="button" className={redBtn} disabled={shut || upgrading === "busy" || !canUpgrade(prog, key)} onClick={up}>
+                {shut ? t.shopOpens : canUpgrade(prog, key) ? `${t.upgrade} → ${t.level} ${next.level} · ★ ${next.price}` : `${t.needXp} · ★ ${next.price}`}
+              </button>
+            )}
+            {upgrading === "error" && <p role="alert" className="text-sm font-semibold text-crimson-dark">{t.error}</p>}
+          </Sheet>
+        );
+      })()}
 
       {mode === "world" && reward && (
         <Sheet title={t.newGift} onClose={home} closeLabel={t.close}>
@@ -622,6 +671,10 @@ export default function Play() {
           </p>
         </Sheet>
       )}
+
+      {confetti.node}
+      <LevelUp childId={child.id} xp={earned(prog)} />
+      <NewBadges childId={child.id} prog={prog} />
 
       {ghost && (
         <div className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2" style={{ left: ghost.x, top: ghost.y }}>
