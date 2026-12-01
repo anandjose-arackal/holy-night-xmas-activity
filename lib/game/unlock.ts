@@ -12,8 +12,9 @@ export const isTrial = (day: number) => day >= 1 && day <= TRIAL_DAYS;
 export const shownDay = (day: number) => (isTrial(day) ? `T${day}` : day - TRIAL_DAYS);
 /** "Day T2", "Day 1": the name of a day as children see it, from i18n's `day`. */
 export const dayLabel = (day: number, t: { day: string }) => `${t.day} ${shownDay(day)}`;
-/** The first day whose XP counts: every day during the trial, then only the real days. */
-export const xpFromDay = (today: number) => (today > TRIAL_DAYS ? TRIAL_DAYS + 1 : 1);
+/** The first day whose XP counts. Trial-day XP was kept on 1 December (the live child_xp counts every day), so always day 1. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so callers need no change if a cutoff comes back
+export const xpFromDay = (today: number) => 1;
 
 /** One Advent season. The database row in advent_campaigns is authoritative; this is the demo-mode copy. */
 export type Campaign = {

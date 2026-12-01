@@ -198,7 +198,7 @@ const onTime = (day: number, at: string | undefined, c: Campaign) => !!at && loc
 
 export async function loadProgress(child: Child): Promise<FullProgress> {
   const c = await getCampaign();
-  const xpFrom = xpFromDay(todayDay(c)); // trial-day XP stops counting on 1 December
+  const xpFrom = xpFromDay(todayDay(c)); // 1: trial-day XP keeps counting
   if (!supabase) {
     const p = readProgress(child.id);
     return {
