@@ -52,7 +52,7 @@ Run renders in the background (about 3 minutes each). Check a few frames with ff
 npm run messages
 ```
 
-- `out/whatsapp.md` (state): app link `https://ourcml.in`, WhatsApp group link at the bottom, signed "ചെറുപുഷ്പ മിഷൻ ലീഗ്, കേരള സംസ്ഥാനം".
+- `out/whatsapp.md` (state): app link `https://xmas.ourcml.in` (never bare ourcml.in), WhatsApp group link at the bottom, signed "ചെറുപുഷ്പ മിഷൻ ലീഗ്, കേരള സംസ്ഥാനം".
 - `out/whatsapp-thamarassery.md`: app link `https://xmasblossoms.ourcml.in`, no group link, signed "ചെറുപുഷ്പ മിഷൻ ലീഗ്, താമരശ്ശേരി രൂപത".
 
 Send both `out/whatsapp/` videos to the user and paste both messages for the day (the `## Day <label>` section of each file) in fenced blocks.

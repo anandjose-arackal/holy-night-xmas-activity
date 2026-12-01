@@ -6,7 +6,7 @@ import days from "../src/days.json" with { type: "json" };
 
 const GROUP = "https://chat.whatsapp.com/DAv9foJqHAI1Zz8PCWGfKh?s=cl&p=a&mlu=4&ilr=4";
 const SITES = [
-  { file: "whatsapp.md", video: "", app: "https://ourcml.in", group: GROUP, by: "ചെറുപുഷ്പ മിഷൻ ലീഗ്, കേരള സംസ്ഥാനം" },
+  { file: "whatsapp.md", video: "", app: "https://xmas.ourcml.in", group: GROUP, by: "ചെറുപുഷ്പ മിഷൻ ലീഗ്, കേരള സംസ്ഥാനം" },
   { file: "whatsapp-thamarassery.md", video: "-thamarassery", app: "https://xmasblossoms.ourcml.in", group: null, by: "ചെറുപുഷ്പ മിഷൻ ലീഗ്, താമരശ്ശേരി രൂപത" },
 ];
 
