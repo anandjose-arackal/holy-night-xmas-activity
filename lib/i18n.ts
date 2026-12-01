@@ -113,7 +113,7 @@ const en = {
   sound: "Sound",
   trialNote: "Trial day {n} of 2: try everything! On 1 December XP starts again from 0 for everyone, and the shop opens.",
   welcomeTitle: "The journey begins!",
-  welcomeBody: "The trial days are over. From 1 December everyone starts again at 0 XP, and every day until Christmas counts. Your trial treasures stay in your village, and the shop is open.",
+  welcomeBody: "The trial days are over. Your trial XP and treasures stay with you, and every day until Christmas counts. The shop is open.",
   welcomeGo: "Let's go!",
   shopOpens: "The shop opens on 1 December",
   shopNote: "Spend your XP on extra treasures for your village.",
@@ -283,6 +283,9 @@ const en = {
   upgrade: "Upgrade",
   maxLevel: "Top level!",
   upgradeHint: "Upgrade to make it bigger and shinier.",
+  badges: "Badges",
+  badgesNote: "Win a badge for every good habit.",
+  badgeWon: "New badge!",
 };
 
 const ml: typeof en = {
@@ -392,11 +395,11 @@ const ml: typeof en = {
   hidePassword: "പാസ്‌വേഡ് മറയ്ക്കുക",
   passwordRule: "കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ",
   sound: "ശബ്ദം",
-  trialNote: "പരിശീലന ദിവസം {n} / 2: എല്ലാം പരീക്ഷിച്ചു നോക്കൂ! ഡിസംബർ 1-ന് എല്ലാവരുടെയും XP വീണ്ടും 0-ൽ നിന്ന് തുടങ്ങും, കടയും തുറക്കും.",
+  trialNote: "പരിശീലന ദിവസം {n} / 2: എല്ലാം പരീക്ഷിച്ചു നോക്കൂ! ഡിസംബർ 1-ന് എല്ലാവരുടെയും XP വീണ്ടും 0-ൽ നിന്ന് തുടങ്ങും, ഷോപ്പും ഓപ്പൺ ആകും.",
   welcomeTitle: "യാത്ര തുടങ്ങുന്നു!",
-  welcomeBody: "പരിശീലന ദിവസങ്ങൾ കഴിഞ്ഞു. ഡിസംബർ 1 മുതൽ എല്ലാവരും വീണ്ടും 0 XP-യിൽ തുടങ്ങുന്നു; ക്രിസ്മസ് വരെ ഓരോ ദിവസവും കണക്കാകും. പരിശീലന നിധികൾ നിന്റെ ഗ്രാമത്തിൽ തന്നെ ഉണ്ടാകും, കടയും തുറന്നു.",
+  welcomeBody: "പരിശീലന ദിവസങ്ങൾ കഴിഞ്ഞു. പരിശീലന ദിവസങ്ങളിലെ XP-യും നിധികളും നിനക്കുതന്നെ; ക്രിസ്മസ് വരെ ഓരോ ദിവസവും കണക്കാകും. ഷോപ്പും ഓപ്പൺ ആയി.",
   welcomeGo: "തുടങ്ങാം!",
-  shopOpens: "കട ഡിസംബർ 1-ന് തുറക്കും",
+  shopOpens: "ഷോപ്പ് ഡിസംബർ 1-ന് ഓപ്പൺ ആകും",
   shopNote: "നിന്റെ XP കൊണ്ട് ഗ്രാമത്തിനായി കൂടുതൽ നിധികൾ വാങ്ങാം.",
   phoneNote: "ഫോൺ നമ്പർ ആണോ ഉപയോഗിക്കുന്നത്? പാസ്‌വേഡ് എഴുതി സൂക്ഷിക്കുക: ഫോൺ അക്കൗണ്ടിന് ഇവിടെ പാസ്‌വേഡ് മാറ്റാനാവില്ല.",
   signIn: "സൈൻ ഇൻ",
@@ -523,7 +526,7 @@ const ml: typeof en = {
   treasures: "നിധികൾ",
   placeInVillage: "ഗ്രാമത്തിൽ വയ്ക്കുക",
   inVillage: "നിന്റെ ഗ്രാമത്തിൽ ഉണ്ട്",
-  bonusTreasures: "കട: ബോണസ് നിധികൾ",
+  bonusTreasures: "ഷോപ്പ്: ബോണസ് നിധികൾ",
   massGifts: "വിശുദ്ധ കുർബാന സമ്മാനങ്ങൾ",
   massGiftsNote: "തുടർച്ചയായ ദിവസങ്ങളിൽ കുർബാനയിൽ പങ്കെടുത്താൽ (അല്ലെങ്കിൽ വീട്ടിൽ പ്രാർത്ഥിച്ചാൽ) സൗജന്യ സമ്മാനങ്ങൾ. അതേ ദിവസം തന്നെ രേഖപ്പെടുത്തുക: പിന്നീട് രേഖപ്പെടുത്തുന്നവ കണക്കാക്കില്ല.",
   daysInRow: "തുടർച്ചയായി",
@@ -564,6 +567,9 @@ const ml: typeof en = {
   upgrade: "അപ്ഗ്രേഡ്",
   maxLevel: "ഏറ്റവും ഉയർന്ന ലെവൽ!",
   upgradeHint: "അപ്ഗ്രേഡ് ചെയ്താൽ വലുതും തിളക്കമുള്ളതുമാകും.",
+  badges: "ബാഡ്ജുകൾ",
+  badgesNote: "ഓരോ നല്ല ശീലത്തിനും ഒരു ബാഡ്ജ് നേടൂ.",
+  badgeWon: "പുതിയ ബാഡ്ജ്!",
 };
 
 const ui = { en, ml };

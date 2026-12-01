@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { LevelBadge, LevelUp, useConfetti } from "@/components/Game";
+import { LevelBadge, LevelUp, NewBadges, useConfetti } from "@/components/Game";
 import { LangToggle } from "@/components/LangToggle";
 import { TreasureArt } from "@/components/TreasureArt";
 import { LoadingScreen } from "@/components/world/Loading";
@@ -674,6 +674,7 @@ export default function Play() {
 
       {confetti.node}
       <LevelUp childId={child.id} xp={earned(prog)} />
+      <NewBadges childId={child.id} prog={prog} />
 
       {ghost && (
         <div className="pointer-events-none fixed z-40 -translate-x-1/2 -translate-y-1/2" style={{ left: ghost.x, top: ghost.y }}>

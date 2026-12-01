@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { BookIcon, CheckIcon, Chevron, GearIcon, HeartIcon, ListIcon, Ribbon, StarIcon, TabBar, XpPill } from "@/components/day";
-import { DailyChest, LevelBadge, LevelUp } from "@/components/Game";
+import { DailyChest, LevelBadge, LevelUp, NewBadges } from "@/components/Game";
 import { LangToggle } from "@/components/LangToggle";
 import { TreasureArt } from "@/components/TreasureArt";
 import { missions } from "@/content/missions";
@@ -147,6 +147,7 @@ export default function Home() {
           />
         )}
         {prog && <LevelUp childId={child.id} xp={earned(prog)} />}
+        {prog && <NewBadges childId={child.id} prog={prog} />}
 
         {!mission || !m ? (
           <section className={`${parch} p-5 text-center font-display text-lg text-crimson-dark`}>{today === 0 ? `${t.begins} ${date}` : t.allDone}</section>

@@ -5,7 +5,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { openChest } from "@/lib/data";
-import { villageLevel } from "@/lib/game/xp";
+import { BADGES, wonBadges } from "@/lib/game/badges";
+import { villageLevel, type Progress } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { play } from "@/lib/sound";
 import { asset } from "@/lib/asset";
@@ -95,6 +96,66 @@ export function LevelUp({ childId, xp }: { childId: string; xp: number }) {
           <h2 id="lvl-title" className="font-display text-3xl font-black text-crimson-dark">{t.levelUp}</h2>
           <p>{t.levelUpBody.replace("{n}", String(shown))}</p>
           <button type="button" autoFocus className={`${redBtn} w-full`} onClick={() => setShown(null)}>
+            {t.yay}
+          </button>
+        </section>
+      </div>
+    </>
+  );
+}
+
+/** A badge card: icon, name, what to do, and a bar towards the goal. */
+export function BadgeTile({ icon, name, desc, n, goal }: { icon: string; name: string; desc: string; n: number; goal: number }) {
+  const won = n >= goal;
+  return (
+    <li
+      className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-2 text-center ${won ? "border-[#f5c542] bg-gradient-to-b from-[#fff3c4] to-[#f7dc8f] shadow-[0_0_12px_rgba(255,214,90,0.6)]" : "border-[#e9d4a8] bg-[#efe1c2]"}`}
+    >
+      <span aria-hidden className={`text-4xl ${won ? "" : "opacity-40 grayscale"}`}>{icon}</span>
+      <span className="font-display text-sm leading-tight font-bold text-ink">{name}</span>
+      <span className="text-xs leading-snug text-ink-soft">{desc}</span>
+      <span className="mt-auto flex w-full items-center gap-1 text-xs font-bold text-crimson-dark" aria-label={`${n} / ${goal}`}>
+        <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/15">
+          <span className="block h-full rounded-full bg-gradient-to-r from-[#ffd75e] to-[#e0a21a]" style={{ width: `${(n / goal) * 100}%` }} />
+        </span>
+        {won ? "✓" : `${n}/${goal}`}
+      </span>
+    </li>
+  );
+}
+
+/** Shows each newly won badge once (with confetti). The first visit only remembers what is already won. */
+export function NewBadges({ childId, prog }: { childId: string; prog: Progress }) {
+  const { t, lang } = useT();
+  const won = wonBadges(prog).join(",");
+  const [queue, setQueue] = useState<string[]>([]);
+  const { burst, node } = useConfetti();
+  useEffect(() => {
+    const key = `badges-${childId}`;
+    const seen = localStorage.getItem(key);
+    const now = won ? won.split(",") : [];
+    localStorage.setItem(key, [...new Set([...(seen ? seen.split(",").filter(Boolean) : []), ...now])].join(","));
+    if (seen == null) return;
+    const fresh = now.filter((k) => !seen.split(",").includes(k));
+    if (fresh.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+      setQueue(fresh);
+      burst();
+      play("shine2");
+    }
+  }, [childId, won, burst]);
+  const b = BADGES.find((x) => x.key === queue[0]);
+  if (!b) return node;
+  return (
+    <>
+      {node}
+      <div role="dialog" aria-modal="true" aria-labelledby="badge-title" className="fixed inset-0 z-[75] flex items-center justify-center bg-black/55 p-4" onClick={() => setQueue((q) => q.slice(1))}>
+        <section className={`${parch} flex w-full max-w-xs flex-col items-center gap-2 p-6 text-center animate-[levelup_.6s_cubic-bezier(.2,1.6,.4,1)] motion-reduce:animate-none`}>
+          <p className="font-display text-sm font-bold text-crimson-dark">— {t.badgeWon} —</p>
+          <span aria-hidden className="text-7xl drop-shadow-[0_0_20px_rgba(255,214,90,0.9)]">{b.icon}</span>
+          <h2 id="badge-title" className="font-display text-2xl font-black text-crimson-dark">{b.name}</h2>
+          <p>{b.desc[lang]}</p>
+          <button type="button" autoFocus className={`${redBtn} w-full`} onClick={() => setQueue((q) => q.slice(1))}>
             {t.yay}
           </button>
         </section>
