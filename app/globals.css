@@ -193,3 +193,11 @@ body {
     transform: rotate(-4deg);
   }
 }
+
+/* The next quiz question slides in from the right. */
+@keyframes slide-in {
+  from {
+    transform: translateX(2.5rem);
+    opacity: 0;
+  }
+}
