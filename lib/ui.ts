@@ -26,3 +26,12 @@ export const xpPill =
   "inline-flex min-h-9 items-center gap-1.5 rounded-full border-[3px] border-[#f5c542] bg-gradient-to-b from-[#d8333a] to-crimson-dark px-3 font-display font-black whitespace-nowrap text-white shadow-md";
 
 export const avatars: Record<string, string> = { sheep: "🐑", donkey: "🐴", angel: "👼", star: "🌟" };
+
+/** Admin pages: a plain dashboard look, apart from the game theme. */
+export const admin = {
+  box: "rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-800 focus:outline-2 focus:outline-indigo-500",
+  card: "rounded-xl border border-slate-200 bg-white shadow-sm",
+  btn: "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40",
+  page: "min-h-dvh bg-slate-50 p-4 text-slate-800 sm:p-6",
+  h: "font-semibold text-slate-900",
+};

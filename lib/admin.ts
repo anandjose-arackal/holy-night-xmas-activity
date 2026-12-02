@@ -13,10 +13,10 @@ export function adminList(env: string | undefined): Set<string> {
 
 /**
  * A child's XP, the same sum as the leaderboard() function in 017_diocese_leaderboard.sql:
- * 20 per task, each step's XP (or 10, story 5), and streak bonuses for the longest run of on-time tasks.
+ * 20 per task, the steps' XP (summed by admin_step_totals() in 023_admin_totals.sql), and streak bonuses
+ * for the longest run of on-time tasks.
  */
-export function score(tasks: { day: number; onTime: boolean }[], steps: { step: string; xp: number | null }[]): number {
-  const stepXp = steps.reduce((n, s) => n + (s.xp ?? (s.step === "story" ? 5 : 10)), 0);
+export function score(tasks: { day: number; onTime: boolean }[], stepXp: number): number {
   const onTime = tasks.filter((t) => t.onTime).map((t) => t.day).sort((a, b) => a - b);
   let run = 0;
   for (let i = 0, n = 0; i < onTime.length; i++) {

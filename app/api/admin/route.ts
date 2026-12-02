@@ -67,25 +67,24 @@ export async function GET(request: Request) {
       const stepXp: StepXp[] = st.map((x) => ({ day: x.day, step: x.step, xp: x.xp ?? (x.step === "story" ? 5 : 10) }));
       return Response.json({ stepXp });
     }
-    const [children, tasks, steps, shakhas, meghalas, dioceses] = await Promise.all([
+    const rpc = async <T>(fn: string, args?: object): Promise<T> => {
+      const { data, error } = await db.rpc(fn, args);
+      if (error) throw error;
+      return data as T;
+    };
+    // Step totals and logins come from 023_admin_totals.sql: one call each instead of every step row and Auth page.
+    const [children, tasks, shakhas, meghalas, dioceses, stepTotals, logins] = await Promise.all([
       all<{ id: string; nickname: string; guardian_id: string; parish_id: string | null }>(db, "children", "id, nickname, guardian_id, parish_id"),
       all<{ child_id: string; day: number; completed_at: string }>(db, "completions", "child_id, day, completed_at", c.id),
-      all<{ child_id: string; day: number; step: string; xp: number | null }>(db, "day_steps", "child_id, day, step, xp", c.id),
       all<{ id: string; name: string; meghala_id: string }>(db, "shakhas", "id, name, meghala_id"),
       all<{ id: string; name: string; diocese_id: string }>(db, "meghalas", "id, name, diocese_id"),
       all<{ id: string; name: string }>(db, "dioceses", "id, name"),
+      rpc<{ children: [string, number, number][]; daily: Record<number, number> }>("admin_step_totals", { p_campaign: c.id }),
+      rpc<Record<string, string>>("admin_accounts"),
     ]);
-    const accounts = new Map<string, string>();
-    for (let page = 1; ; page++) {
-      const { data: u, error: e } = await db.auth.admin.listUsers({ page, perPage: 1000 });
-      if (e) throw e;
-      for (const x of u.users) {
-        const email = x.email ?? "";
-        accounts.set(x.id, email.endsWith(`@${PHONE_DOMAIN}`) ? `+${email.split("@")[0]}` : email);
-      }
-      if (u.users.length < 1000) break;
-    }
-
+    const accounts = new Map(
+      Object.entries(logins).map(([id, email]) => [id, email.endsWith(`@${PHONE_DOMAIN}`) ? `+${email.split("@")[0]}` : email]),
+    );
     const day0 = Date.UTC(+c.start_date.slice(0, 4), +c.start_date.slice(5, 7) - 1, +c.start_date.slice(8, 10));
     const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: c.tz, year: "numeric", month: "2-digit", day: "2-digit" });
     // Done on the date its day opened (same rule as the leaderboard streak).
@@ -97,7 +96,7 @@ export async function GET(request: Request) {
       return m;
     };
     const tasksBy = group(tasks);
-    const stepsBy = group(steps);
+    const stepsBy = new Map(stepTotals.children.map(([id, n, xp]) => [id, { n, xp }]));
     const shakha = new Map(shakhas.map((s) => [s.id, s]));
     const meghala = new Map(meghalas.map((m) => [m.id, m]));
     const diocese = new Map(dioceses.map((d) => [d.id, d.name]));
@@ -106,7 +105,7 @@ export async function GET(request: Request) {
       const s = ch.parish_id ? shakha.get(ch.parish_id) : undefined;
       const m = s ? meghala.get(s.meghala_id) : undefined;
       const t = tasksBy.get(ch.id) ?? [];
-      const st = stepsBy.get(ch.id) ?? [];
+      const st = stepsBy.get(ch.id) ?? { n: 0, xp: 0 };
       return {
         id: ch.id,
         child: ch.nickname,
@@ -115,8 +114,8 @@ export async function GET(request: Request) {
         mekhala: m?.name ?? null,
         diocese: m ? (diocese.get(m.diocese_id) ?? null) : null,
         days: t.length,
-        steps: st.length,
-        xp: score(t.map((x) => ({ day: x.day, onTime: onTime(x.day, x.completed_at) })), st),
+        steps: st.n,
+        xp: score(t.map((x) => ({ day: x.day, onTime: onTime(x.day, x.completed_at) })), st.xp),
         doneDays: t.map((x) => x.day),
         onTimeDays: t.filter((x) => onTime(x.day, x.completed_at)).map((x) => x.day),
       };
@@ -125,8 +124,9 @@ export async function GET(request: Request) {
     // Activity per campaign day: missions and steps done, for the insights chart.
     const daily: Record<number, { tasks: number; steps: number }> = {};
     for (const t of tasks) (daily[t.day] ??= { tasks: 0, steps: 0 }).tasks++;
-    for (const s of steps) (daily[s.day] ??= { tasks: 0, steps: 0 }).steps++;
-    return Response.json({ rows, accounts: accounts.size, daily });
+    for (const [day, n] of Object.entries(stepTotals.daily)) (daily[+day] ??= { tasks: 0, steps: 0 }).steps = n;
+    // Points explainer and admin page load the same list; let the browser reuse it for a minute.
+    return Response.json({ rows, accounts: accounts.size, daily }, { headers: { "Cache-Control": "private, max-age=60" } });
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 500 });
   }

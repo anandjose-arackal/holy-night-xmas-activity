@@ -5,13 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminRow } from "@/app/api/admin/route";
 import { supabase } from "@/lib/data";
 import { phoneEmail, readId } from "@/lib/loginId";
-import { parch, redBtn } from "@/lib/ui";
+import { admin } from "@/lib/ui";
 
 const NONE = "(none)";
 const PAGE = 50;
-const box = "rounded-xl border-2 border-rim bg-white/80 px-3 py-2 text-ink";
-const page = "day-bg min-h-dvh p-4 text-ink";
-const h = "font-display font-black text-crimson-dark";
+const { box, card, btn, page, h } = admin;
 
 /** Admin panel: every child with play details, filters by region, totals per diocese. Access is checked by /api/admin. */
 export default function Admin() {
@@ -89,13 +87,13 @@ export default function Admin() {
   if (status === "signin")
     return (
       <main className={`${page} flex items-center justify-center`}>
-        <div className={`${parch} w-full max-w-sm p-6`}>
-        <h1 className={`${h} mb-4 text-center text-3xl`}>Admin sign in</h1>
+        <div className={`${card} w-full max-w-sm p-6`}>
+        <h1 className={`${h} mb-4 text-center text-xl`}>Admin sign in</h1>
         <form onSubmit={signIn} className="flex flex-col gap-3">
           <input className={box} placeholder="Email or phone" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} />
           <input className={box} type="password" placeholder="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button className={redBtn}>Sign in</button>
-          {error && <p role="alert" className="text-crimson">{error}</p>}
+          <button className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">Sign in</button>
+          {error && <p role="alert" className="text-red-600">{error}</p>}
         </form>
         </div>
       </main>
@@ -103,7 +101,7 @@ export default function Admin() {
   if (status === "denied" || status === "error")
     return (
       <main className={page}>
-        <div className={`${parch} mx-auto max-w-sm p-6`}>
+        <div className={`${card} mx-auto max-w-sm p-6`}>
         <p role="alert" className="mb-3">{status === "denied" ? "This account is not an admin." : `Error: ${error}`}</p>
         <button onClick={signOut} className="underline">Sign in with another account</button>
         </div>
@@ -123,28 +121,28 @@ export default function Admin() {
   return (
     <main className={page}><div className="mx-auto max-w-6xl">
       <header className="mb-4 flex items-center justify-between">
-        <h1 className="font-display text-4xl font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">Admin</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">Admin</h1>
         <div className="flex gap-2">
-          <Link href="/admin/points" className={`${parch} px-4 py-2 font-bold`}>Points explainer</Link>
-          <button onClick={signOut} className={`${parch} px-4 py-2 font-bold`}>Sign out</button>
+          <Link href="/admin/points" className={btn}>Points explainer</Link>
+          <button onClick={signOut} className={btn}>Sign out</button>
         </div>
       </header>
 
       <Insights rows={rows ?? []} totals={totals} {...meta} />
 
-      <section className={`${parch} mb-6 p-5`}>
-        <h2 className={`${h} mb-3 text-2xl`}>Points per diocese</h2>
+      <section className={`${card} mb-6 p-5`}>
+        <h2 className={`${h} mb-3 text-lg`}>Points per diocese</h2>
         <table className="w-full border-collapse text-sm">
           <thead><tr className="text-left"><th className="pr-6">Diocese</th><th className="pr-6 text-right">Children</th><th className="pr-6 text-right">Days done</th><th className="text-right">XP</th></tr></thead>
           <tbody>
             {totals.map(([d, t]) => (
-              <tr key={d} className="border-t border-rim/40"><td className="pr-6">{d}</td><td className="pr-6 text-right">{t.children}</td><td className="pr-6 text-right">{t.days}</td><td className="text-right font-bold">{t.xp}</td></tr>
+              <tr key={d} className="border-t border-slate-100"><td className="pr-6">{d}</td><td className="pr-6 text-right">{t.children}</td><td className="pr-6 text-right">{t.days}</td><td className="text-right font-bold">{t.xp}</td></tr>
             ))}
           </tbody>
         </table>
       </section>
 
-      <section className={`${parch} p-5`}>
+      <section className={`${card} p-5`}>
         <div className="mb-3 flex flex-wrap items-end gap-3">
           {sel("diocese", "Diocese", rows ?? [], { mekhala: "", shakha: "" })}
           {sel("mekhala", "Mekhala", byDiocese, { shakha: "" })}
@@ -159,12 +157,12 @@ export default function Admin() {
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left">
-                {["Child", "Account", "Diocese", "Mekhala", "Shakha", "Days", "Steps", "XP"].map((h, i) => <th key={h} className={`border-b-2 border-rim p-2 font-display text-crimson-dark ${i > 4 ? "text-right" : ""}`}>{h}</th>)}
+                {["Child", "Account", "Diocese", "Mekhala", "Shakha", "Days", "Steps", "XP"].map((h, i) => <th key={h} className={`border-b border-slate-200 p-2 text-xs font-semibold uppercase tracking-wide text-slate-500 ${i > 4 ? "text-right" : ""}`}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {shown.slice(p * PAGE, (p + 1) * PAGE).map((r) => (
-                <tr key={r.id} className="border-b border-rim/40 odd:bg-white/40">
+                <tr key={r.id} className="border-b border-slate-100 hover:bg-slate-50">
                   <td className="p-2">{r.child}</td><td className="p-2">{r.account}</td>
                   <td className="p-2">{val(r.diocese)}</td><td className="p-2">{val(r.mekhala)}</td><td className="p-2">{val(r.shakha)}</td>
                   <td className="p-2 text-right">{r.days}</td><td className="p-2 text-right">{r.steps}</td><td className="p-2 text-right font-bold">{r.xp}</td>
@@ -174,15 +172,15 @@ export default function Admin() {
           </table>
         </div>
         <nav className="mt-3 flex items-center justify-center gap-3" aria-label="Pages">
-          <button className={`${parch} px-3 py-1 font-bold disabled:opacity-40`} disabled={p === 0} onClick={() => setPg(p - 1)}>‹ Prev</button>
+          <button className={btn} disabled={p === 0} onClick={() => setPg(p - 1)}>‹ Prev</button>
           <span>Page {p + 1} of {pages} · {shown.length ? p * PAGE + 1 : 0}–{Math.min((p + 1) * PAGE, shown.length)} of {shown.length}</span>
-          <button className={`${parch} px-3 py-1 font-bold disabled:opacity-40`} disabled={p >= pages - 1} onClick={() => setPg(p + 1)}>Next ›</button>
+          <button className={btn} disabled={p >= pages - 1} onClick={() => setPg(p + 1)}>Next ›</button>
         </nav>
       </section>
 
-      <section className={`${parch} mt-6 p-5`}>
+      <section className={`${card} mt-6 p-5`}>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <h2 className={`${h} text-2xl`}>Children done per day</h2>
+          <h2 className={`${h} text-lg`}>Children done per day</h2>
           <label className="flex flex-col text-sm">
             Group by
             <select className={box} value={groupBy} onChange={(e) => setGroupBy(e.target.value as typeof groupBy)}>
@@ -192,31 +190,31 @@ export default function Admin() {
             </select>
           </label>
         </div>
-        <p className="mb-2 text-sm text-ink-soft">Uses the filters above. Each cell: children who finished that day&apos;s mission.</p>
-        <h3 className="mb-2 font-display text-lg font-black text-crimson-dark">Participation</h3>
+        <p className="mb-2 text-sm text-slate-500">Uses the filters above. Each cell: children who finished that day&apos;s mission.</p>
+        <h3 className="mb-2 text-sm font-semibold text-slate-700">Participation</h3>
         <div className="mb-4">
           {allDays.length ? (
             <LineChart total={shown.length} items={allDays.map((d) => [d, shown.filter((r) => r.doneDays.includes(d)).length])} />
-          ) : <p className="text-ink-soft">No missions done yet.</p>}
+          ) : <p className="text-slate-500">No missions done yet.</p>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left">
                 {[groupBy === "shakha" ? "Shakha" : groupBy === "mekhala" ? "Mekhala" : "Diocese", "Children", ...allDays.map((d) => `Day ${d}`)].map((c, i) => (
-                  <th key={c} className={`whitespace-nowrap border-b-2 border-rim p-2 font-display text-crimson-dark ${i ? "text-right" : ""}`}>{c}</th>
+                  <th key={c} className={`whitespace-nowrap border-b border-slate-200 p-2 text-xs font-semibold uppercase tracking-wide text-slate-500 ${i ? "text-right" : ""}`}>{c}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {perDayRows.map(([name, g]) => (
-                <tr key={name} className="border-b border-rim/40 odd:bg-white/40">
+                <tr key={name} className="border-b border-slate-100 hover:bg-slate-50">
                   <td className="p-2">{name}</td>
                   <td className="p-2 text-right">{g.children}</td>
                   {allDays.map((d) => <td key={d} className="p-2 text-right font-bold">{g.days.get(d) ?? 0}</td>)}
                 </tr>
               ))}
-              <tr className="border-t-2 border-rim font-bold">
+              <tr className="border-t border-slate-300 font-bold">
                 <td className="p-2">Total</td>
                 <td className="p-2 text-right">{shown.length}</td>
                 {allDays.map((d) => <td key={d} className="p-2 text-right">{shown.filter((r) => r.doneDays.includes(d)).length}</td>)}
@@ -230,9 +228,9 @@ export default function Admin() {
 }
 
 const Tile = ({ label, value }: { label: string; value: number | string }) => (
-  <div className={`${parch} p-4`}>
-    <div className="text-sm text-ink-soft">{label}</div>
-    <div className="font-display text-3xl font-black text-crimson-dark">{value}</div>
+  <div className={`${card} p-4`}>
+    <div className="text-sm text-slate-500">{label}</div>
+    <div className="text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
   </div>
 );
 
@@ -244,7 +242,7 @@ const Bars = ({ items }: { items: [string, number][] }) => {
       {items.map(([k, v]) => (
         <div key={k} className="grid grid-cols-[8rem_1fr_3.5rem] items-center gap-2">
           <span className="truncate">{k}</span>
-          <span className="h-3 rounded-full bg-gradient-to-r from-[#d8333a] to-crimson-dark" style={{ width: `${(v / max) * 100}%`, minWidth: v ? 4 : 0 }} />
+          <span className="h-3 rounded-full bg-indigo-500" style={{ width: `${(v / max) * 100}%`, minWidth: v ? 4 : 0 }} />
           <span className="text-right font-bold">{v}</span>
         </div>
       ))}
@@ -266,22 +264,22 @@ function LineChart({ items, total }: { items: [number, number][]; total: number 
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Children done per day: ${items.map(([d, v]) => `day ${d} ${v}`).join(", ")}`}>
       {[0, 0.25, 0.5, 0.75, 1].map((f) => (
         <g key={f}>
-          <line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} className="stroke-rim/40" strokeWidth={1} />
-          <text x={L - 6} y={y(max * f)} dy="0.35em" textAnchor="end" className="fill-ink-soft text-[11px]">{Math.round(max * f)}</text>
+          <line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} className="stroke-slate-200" strokeWidth={1} />
+          <text x={L - 6} y={y(max * f)} dy="0.35em" textAnchor="end" className="fill-slate-500 text-[11px]">{Math.round(max * f)}</text>
         </g>
       ))}
       {items.map(([d], i) => (
-        <text key={d} x={x(i)} y={H - 10} textAnchor="middle" className="fill-ink-soft text-[11px]">Day {d}</text>
+        <text key={d} x={x(i)} y={H - 10} textAnchor="middle" className="fill-slate-500 text-[11px]">Day {d}</text>
       ))}
-      <polyline points={items.map(([, v], i) => `${x(i)},${y(v)}`).join(" ")} fill="none" className="stroke-crimson-dark" strokeWidth={2} strokeLinejoin="round" />
+      <polyline points={items.map(([, v], i) => `${x(i)},${y(v)}`).join(" ")} fill="none" className="stroke-indigo-600" strokeWidth={2} strokeLinejoin="round" />
       {items.map(([d, v], i) => (
         <g key={d}>
-          <circle cx={x(i)} cy={y(v)} r={4} className="fill-crimson-dark stroke-white" strokeWidth={2} />
+          <circle cx={x(i)} cy={y(v)} r={4} className="fill-indigo-600 stroke-white" strokeWidth={2} />
           <circle cx={x(i)} cy={y(v)} r={14} fill="transparent"><title>{`Day ${d}: ${v} children (${pct(v)}%)`}</title></circle>
         </g>
       ))}
       {last >= 0 && (
-        <text x={x(last)} y={y(items[last][1]) - 10} textAnchor={last ? "end" : "middle"} className="fill-ink text-[12px] font-bold">
+        <text x={x(last)} y={y(items[last][1]) - 10} textAnchor={last ? "end" : "middle"} className="fill-slate-800 text-[12px] font-bold">
           {items[last][1]} ({pct(items[last][1])}%)
         </text>
       )}
@@ -312,13 +310,13 @@ function Insights({ rows, totals, accounts, daily }: {
         <Tile label="No shakha set" value={noRegion} />
       </div>
       <div className="mb-6 grid gap-6 md:grid-cols-2">
-        <section className={`${parch} p-5`}>
-          <h2 className="mb-3 font-display text-2xl font-black text-crimson-dark">XP by diocese</h2>
+        <section className={`${card} p-5`}>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">XP by diocese</h2>
           <Bars items={totals.map(([d, t]) => [d, t.xp])} />
         </section>
-        <section className={`${parch} p-5`}>
-          <h2 className="mb-3 font-display text-2xl font-black text-crimson-dark">Missions per day</h2>
-          {perDay.length ? <Bars items={perDay.map(([d, v]) => [`Day ${d}`, v.tasks])} /> : <p className="text-ink-soft">No missions done yet.</p>}
+        <section className={`${card} p-5`}>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">Missions per day</h2>
+          {perDay.length ? <Bars items={perDay.map(([d, v]) => [`Day ${d}`, v.tasks])} /> : <p className="text-slate-500">No missions done yet.</p>}
         </section>
       </div>
     </>
