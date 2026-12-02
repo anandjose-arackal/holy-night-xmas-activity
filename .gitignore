@@ -51,7 +51,5 @@ next-env.d.ts
 # POC Bible as static files for demo mode (scripts/import-bible.mjs --static)
 /public/bible/
 
-# day videos: copies of app assets, data and renders (npm run data recreates them)
-/day-videos/public/
-/day-videos/out/
-/day-videos/src/days.json
+# day videos: the Remotion project stays on this computer only
+/day-videos/
