@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addRegion, getParish, listParishes, listRegions, type Region, type RegionLevel, type Regions } from "@/lib/data";
+import { addRegion, getParish, listParishes, listRegions, type Region, type Regions } from "@/lib/data";
 import { useT } from "@/lib/i18n";
 import { site } from "@/lib/site";
 
@@ -9,8 +9,9 @@ const select = "min-h-11 w-full rounded-xl border-2 border-rim bg-white/80 px-2 
 const NEW = "__new";
 
 /**
- * Diocese -> meghala -> parish, each list narrowed by the one above, and "+ Add new…" at the end of each
- * for a place that is missing (it is added for everyone). Only the parish is saved; the diocese and
+ * Diocese -> meghala -> parish, each list narrowed by the one above, and "+ Add new…" at the end of the
+ * parish list for a missing parish (it is added for everyone). Dioceses and meghalas are added by an admin
+ * (022_add_parish_only.sql). Only the parish is saved; the diocese and
  * meghala start from the saved parish. Parishes load per meghala (there are more than one query returns).
  * On a diocese's own site (lib/site.ts) the diocese is fixed: the picker starts at that diocese's meghalas.
  */
@@ -20,13 +21,12 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
   const [diocese, setDiocese] = useState("");
   const [meghala, setMeghala] = useState("");
   const [parishes, setParishes] = useState<Region[]>([]);
-  const [adding, setAdding] = useState<RegionLevel | null>(null);
+  const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [fixed, setFixed] = useState<string | null>(null); // the site's diocese id, when it is found
 
-  const reloadRegions = () => listRegions().then((r) => setRegions({ dioceses: [...r.dioceses], meghalas: [...r.meghalas] }));
   const openMeghala = (id: string) => {
     setMeghala(id);
     setParishes([]);
@@ -60,19 +60,10 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
     setBusy(true);
     setProblem(null);
     try {
-      const id = await addRegion(adding, name, adding === "diocese" ? null : adding === "meghala" ? diocese : meghala);
-      if (adding === "diocese") {
-        await reloadRegions();
-        setDiocese(id);
-        openMeghala("");
-      } else if (adding === "meghala") {
-        await reloadRegions();
-        openMeghala(id);
-      } else {
-        setParishes(await listParishes(meghala));
-        onChange(id);
-      }
-      setAdding(null);
+      const id = await addRegion("parish", name, meghala);
+      setParishes(await listParishes(meghala));
+      onChange(id);
+      setAdding(false);
       setName("");
     } catch (e) {
       setProblem((e as { code?: string }).code === "23505" ? t.nameTaken : t.error);
@@ -82,9 +73,9 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
 
   if (!regions) return <p className="text-sm text-ink-soft">{problem ?? t.loading}</p>;
   const meghalas = regions.meghalas.filter((m) => m.parent === diocese);
-  const pick = (level: RegionLevel, value: string, set: (v: string) => void) => {
+  const pick = (value: string, set: (v: string) => void) => {
     if (value === NEW) {
-      setAdding(level);
+      setAdding(true);
       setName("");
       setProblem(null);
     } else set(value);
@@ -99,7 +90,7 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
             className={select}
             value={diocese}
             onChange={(e) =>
-              pick("diocese", e.target.value, (v) => {
+              pick(e.target.value, (v) => {
                 setDiocese(v);
                 openMeghala("");
               })
@@ -111,19 +102,17 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
                 {d.name}
               </option>
             ))}
-            <option value={NEW}>{t.addNew}</option>
           </select>
         </label>
         <label className="flex flex-col gap-0.5 text-xs font-semibold">
           {t.meghala}
-          <select className={select} value={meghala} disabled={!diocese} onChange={(e) => pick("meghala", e.target.value, openMeghala)}>
+          <select className={select} value={meghala} disabled={!diocese} onChange={(e) => pick(e.target.value, openMeghala)}>
             <option value="">{t.choose}</option>
             {meghalas.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
-            <option value={NEW}>{t.addNew}</option>
           </select>
         </label>
         <label className="flex flex-col gap-0.5 text-xs font-semibold">
@@ -132,7 +121,7 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
             className={select}
             value={parishes.some((p) => p.id === parishId) ? (parishId ?? "") : ""}
             disabled={!meghala}
-            onChange={(e) => pick("parish", e.target.value, (v) => onChange(v || null))}
+            onChange={(e) => pick(e.target.value, (v) => onChange(v || null))}
           >
             <option value="">{t.choose}</option>
             {parishes.map((p) => (
@@ -148,7 +137,7 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
       {adding && (
         <div className="flex flex-wrap items-end gap-2 rounded-xl border-2 border-[#f5c542] bg-[#fff6dc] p-2">
           <label className="flex min-w-40 flex-1 flex-col gap-0.5 text-xs font-semibold">
-            {t.newName}: {adding === "diocese" ? t.diocese : adding === "meghala" ? t.meghala : t.parish}
+            {t.newName}: {t.parish}
             <input
               className="min-h-11 rounded-xl border-2 border-rim bg-white px-2 text-base"
               value={name}
@@ -166,7 +155,7 @@ export function RegionPicker({ parishId, onChange }: { parishId: string | null; 
           <button type="button" className="min-h-11 rounded-full bg-crimson px-4 font-bold text-white disabled:opacity-50" disabled={busy || name.trim().length < 2} onClick={add}>
             {t.add}
           </button>
-          <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setAdding(null)}>
+          <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => setAdding(false)}>
             {t.cancel}
           </button>
         </div>
