@@ -3,6 +3,7 @@
 // Full-screen splash on every fresh page load: warms the pictures every screen uses and the first API calls,
 // so the app opens ready. The second line follows the subdomain (lib/site.ts).
 import { useEffect, useState } from "react";
+import { FeastBanner } from "@/components/FeastBanner";
 import { asset } from "@/lib/asset";
 import { getCampaign, listRegions } from "@/lib/data";
 import { site } from "@/lib/site";
@@ -41,9 +42,12 @@ export function Splash() {
     Promise.race([Promise.all([work, min]), max]).then(() => setDone(true));
   }, []);
 
-  if (gone) return null;
+  const feast = done && <FeastBanner />; // appears as the splash fades
+  if (gone) return feast;
   const pct = Math.round((loaded / (IMAGES.length + 2)) * 100);
   return (
+    <>
+    {feast}
     <div
       role="status"
       aria-live="polite"
@@ -62,6 +66,7 @@ export function Splash() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

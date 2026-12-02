@@ -201,3 +201,21 @@ body {
     opacity: 0;
   }
 }
+
+/* Feast banner (components/FeastBanner.tsx): sparkles twinkle, the halo glow breathes. */
+@keyframes twinkle {
+  0%, 100% {
+    transform: scale(0.3) rotate(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.2) rotate(90deg);
+    opacity: 1;
+  }
+}
+@keyframes glow {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.9;
+  }
+}
