@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AdminRow } from "@/app/api/admin/route";
 import { supabase } from "@/lib/data";
@@ -123,7 +124,10 @@ export default function Admin() {
     <main className={page}><div className="mx-auto max-w-6xl">
       <header className="mb-4 flex items-center justify-between">
         <h1 className="font-display text-4xl font-black text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">Admin</h1>
-        <button onClick={signOut} className={`${parch} px-4 py-2 font-bold`}>Sign out</button>
+        <div className="flex gap-2">
+          <Link href="/admin/points" className={`${parch} px-4 py-2 font-bold`}>Points explainer</Link>
+          <button onClick={signOut} className={`${parch} px-4 py-2 font-bold`}>Sign out</button>
+        </div>
       </header>
 
       <Insights rows={rows ?? []} totals={totals} {...meta} />

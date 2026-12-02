@@ -13,6 +13,8 @@ export type AdminRow = {
   steps: number; // read, Mass, story, prayer and share steps done
   xp: number;
   doneDays: number[]; // campaign days whose mission is completed
+  onTimeDays: number[]; // missions done on their own date (these make the streak)
+  stepXp: { day: number; step: string; xp: number }[]; // each step's XP, for the points explainer
 };
 
 // Every row of a table: PostgREST returns at most 1000 at a time.
@@ -98,6 +100,8 @@ export async function GET(request: Request) {
         steps: st.length,
         xp: score(t.map((x) => ({ day: x.day, onTime: onTime(x.day, x.completed_at) })), st),
         doneDays: t.map((x) => x.day),
+        onTimeDays: t.filter((x) => onTime(x.day, x.completed_at)).map((x) => x.day),
+        stepXp: st.map((x) => ({ day: x.day, step: x.step, xp: x.xp ?? (x.step === "story" ? 5 : 10) })),
       };
     });
     rows.sort((a, b) => b.xp - a.xp);
