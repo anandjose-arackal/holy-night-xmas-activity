@@ -14,20 +14,31 @@ export type AdminRow = {
   xp: number;
   doneDays: number[]; // campaign days whose mission is completed
   onTimeDays: number[]; // missions done on their own date (these make the streak)
-  stepXp: { day: number; step: string; xp: number }[]; // each step's XP, for the points explainer
 };
 
-// Every row of a table: PostgREST returns at most 1000 at a time.
+/** One child's steps for the points explainer: GET /api/admin?child=<id>. */
+export type StepXp = { day: number; step: string; xp: number };
+
+// Every row of a table: PostgREST returns at most 1000 at a time, so count first and fetch the pages together.
 async function all<T>(db: SupabaseClient, table: string, cols: string, campaign?: number): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    let q = db.from(table).select(cols).range(from, from + 999);
-    if (campaign != null) q = q.eq("campaign_id", campaign);
-    const { data, error } = await q;
-    if (error) throw error;
-    out.push(...(data as T[]));
-    if (data.length < 1000) return out;
-  }
+  const query = (head: boolean) => {
+    const q = db.from(table).select(cols, head ? { count: "exact", head: true } : undefined);
+    return campaign != null ? q.eq("campaign_id", campaign) : q;
+  };
+  const { count, error } = await query(true);
+  if (error) throw error;
+  const pages = await Promise.all(
+    Array.from({ length: Math.ceil((count ?? 0) / 1000) + 1 }, async (_, i) => {
+      // a stable order (the selected columns hold each table's key) so pages do not overlap or skip rows;
+      // the extra last page catches rows added meanwhile
+      let q = query(false);
+      for (const col of cols.split(",")) q = q.order(col.trim());
+      const { data, error } = await q.range(i * 1000, i * 1000 + 999);
+      if (error) throw error;
+      return data as T[];
+    }),
+  );
+  return pages.flat();
 }
 
 // Members and their play details for the admin panel. Only accounts listed in ADMIN_EMAILS get an answer.
@@ -49,6 +60,13 @@ export async function GET(request: Request) {
   try {
     const { data: c, error } = await db.from("advent_campaigns").select("id, start_date, tz").eq("active", true).single();
     if (error) throw error;
+    const child = new URL(request.url).searchParams.get("child");
+    if (child) {
+      const { data: st, error: e } = await db.from("day_steps").select("day, step, xp").eq("campaign_id", c.id).eq("child_id", child).order("day");
+      if (e) throw e;
+      const stepXp: StepXp[] = st.map((x) => ({ day: x.day, step: x.step, xp: x.xp ?? (x.step === "story" ? 5 : 10) }));
+      return Response.json({ stepXp });
+    }
     const [children, tasks, steps, shakhas, meghalas, dioceses] = await Promise.all([
       all<{ id: string; nickname: string; guardian_id: string; parish_id: string | null }>(db, "children", "id, nickname, guardian_id, parish_id"),
       all<{ child_id: string; day: number; completed_at: string }>(db, "completions", "child_id, day, completed_at", c.id),
@@ -75,7 +93,7 @@ export async function GET(request: Request) {
 
     const group = <T extends { child_id: string }>(rows: T[]) => {
       const m = new Map<string, T[]>();
-      for (const r of rows) m.set(r.child_id, [...(m.get(r.child_id) ?? []), r]);
+      for (const r of rows) (m.get(r.child_id) ?? m.set(r.child_id, []).get(r.child_id)!).push(r);
       return m;
     };
     const tasksBy = group(tasks);
@@ -101,7 +119,6 @@ export async function GET(request: Request) {
         xp: score(t.map((x) => ({ day: x.day, onTime: onTime(x.day, x.completed_at) })), st),
         doneDays: t.map((x) => x.day),
         onTimeDays: t.filter((x) => onTime(x.day, x.completed_at)).map((x) => x.day),
-        stepXp: st.map((x) => ({ day: x.day, step: x.step, xp: x.xp ?? (x.step === "story" ? 5 : 10) })),
       };
     });
     rows.sort((a, b) => b.xp - a.xp);

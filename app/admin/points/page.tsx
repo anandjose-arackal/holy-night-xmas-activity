@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { AdminRow } from "@/app/api/admin/route";
+import type { AdminRow, StepXp } from "@/app/api/admin/route";
 import { supabase } from "@/lib/data";
 import { longestRun, STREAK_BONUS } from "@/lib/game/xp";
 import { parch } from "@/lib/ui";
@@ -123,16 +123,28 @@ const MASS ={ 30: "church", 15: "at home", 10: "old tick" } as Record<number, st
 
 /** One child's XP, day by day, then missions and the streak bonus: the same sum as lib/admin.ts score(). */
 function Breakdown({ r }: { r: AdminRow }) {
-  const days = [...new Set([...r.stepXp.map((s) => s.day), ...r.doneDays])].sort((a, b) => a - b);
-  const cell = (d: number, test: (step: string) => boolean) => r.stepXp.filter((s) => s.day === d && test(s.step)).reduce((n, s) => n + s.xp, 0);
+  const [stepXp, setStepXp] = useState<StepXp[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    (async () => {
+      const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+      const res = await fetch(`/api/admin?child=${encodeURIComponent(r.id)}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setStepXp((await res.json()).stepXp);
+    })().catch(() => setFailed(true));
+  }, [r.id]);
+  if (failed) return <p role="alert" className="px-2 pb-3 text-sm text-crimson-dark">Could not load this child&apos;s steps.</p>;
+  if (!stepXp) return <p className="px-2 pb-3 text-sm text-ink-soft">Loading…</p>;
+  const days = [...new Set([...stepXp.map((s) => s.day), ...r.doneDays])].sort((a, b) => a - b);
+  const cell = (d: number, test: (step: string) => boolean) => stepXp.filter((s) => s.day === d && test(s.step)).reduce((n, s) => n + s.xp, 0);
   const known = ["read", "mass", "story", "pray", "chest"];
-  const stepTotal = r.stepXp.reduce((n, s) => n + s.xp, 0);
+  const stepTotal = stepXp.reduce((n, s) => n + s.xp, 0);
   const missions = 20 * r.doneDays.length;
   const run = longestRun(r.onTimeDays);
   const bonuses = STREAK_BONUS.filter(([n]) => run >= n);
   const bonus = r.xp - stepTotal - missions; // what score() added for the streak
   const dayTotals = days.map((d) => cell(d, () => true) + (r.doneDays.includes(d) ? 20 : 0));
-  const hasOther = r.stepXp.some((s) => !known.includes(s.step) && !s.step.startsWith("share"));
+  const hasOther = stepXp.some((s) => !known.includes(s.step) && !s.step.startsWith("share"));
 
   if (!days.length) return <p className="px-2 pb-3 text-sm text-ink-soft">No steps or missions yet.</p>;
   return (
@@ -149,7 +161,7 @@ function Breakdown({ r }: { r: AdminRow }) {
           <tbody>
             {days.map((d, i) => {
               const mass = cell(d, (s) => s === "mass");
-              const shares = r.stepXp.filter((s) => s.day === d && s.step.startsWith("share"));
+              const shares = stepXp.filter((s) => s.day === d && s.step.startsWith("share"));
               return (
                 <tr key={d} className="border-b border-rim/40 odd:bg-white/40">
                   <td className="p-2 text-center">{d}</td>
