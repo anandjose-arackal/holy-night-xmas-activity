@@ -77,3 +77,13 @@ test("village level grows with earned XP and reports progress to the next", asyn
   assert.equal(villageLevel(105).progress, 0.5);
   assert.deepEqual(villageLevel(5000), { level: 10, from: 2000, to: null, progress: 1 });
 });
+
+test("xpParts splits earned XP by kind and adds up to it", async () => {
+  const { xpParts } = await import("./xp.ts");
+  const p = { ...emptyProgress(), readDays: [1, 2], massDays: [1], massXp: { 1: 15 }, taskDays: [1, 2, 3], onTimeDays: [1, 2, 3], prayXp: { 2: 28 }, shareXp: 40, chestXp: { 3: 10 } };
+  const parts = xpParts(p);
+  assert.deepEqual(parts.read, { count: 2, xp: 20 });
+  assert.deepEqual(parts.share, { count: 2, xp: 40 });
+  assert.deepEqual(parts.streak, { count: 3, xp: 25 });
+  assert.equal(Object.values(parts).reduce((n, x) => n + x.xp, 0), earned(p));
+});

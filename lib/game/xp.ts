@@ -95,21 +95,27 @@ export function currentStreak(onTimeDays: number[], today: number) {
   return n;
 }
 
-export function earned(p: Progress) {
+/** Where a child's earned XP comes from: `count` days (or shares) and the XP they paid. Sums to earned(). */
+export function xpParts(p: Progress) {
   const from = p.xpFrom ?? 1;
   const n = (days: number[]) => [...new Set(days)].filter((d) => d >= from);
+  const byDay = (m: Record<number, number>) => Object.entries(m).filter(([d]) => +d >= from);
   const run = longestRun(n(p.onTimeDays));
-  return (
-    n(p.readDays).length * XP.read +
-    n(p.massDays).reduce((sum, d) => sum + (p.massXp[d] ?? 10), 0) +
-    Object.entries(p.prayXp).reduce((sum, [d, x]) => sum + (+d >= from ? x : 0), 0) +
-    Object.entries(p.chestXp).reduce((sum, [d, x]) => sum + (+d >= from ? x : 0), 0) +
-    p.shareXp + // already counted from xpFrom by loadProgress
-    n(p.taskDays).length * XP.task +
-    n(p.storyDays).length * XP.story +
-    STREAK_BONUS.filter(([days]) => run >= days).reduce((sum, [, xp]) => sum + xp, 0)
-  );
+  const pray = byDay(p.prayXp);
+  const chest = byDay(p.chestXp);
+  return {
+    read: { count: n(p.readDays).length, xp: n(p.readDays).length * XP.read },
+    mass: { count: n(p.massDays).length, xp: n(p.massDays).reduce((sum, d) => sum + (p.massXp[d] ?? 10), 0) },
+    task: { count: n(p.taskDays).length, xp: n(p.taskDays).length * XP.task },
+    story: { count: n(p.storyDays).length, xp: n(p.storyDays).length * XP.story },
+    pray: { count: pray.length, xp: pray.reduce((sum, [, x]) => sum + x, 0) },
+    share: { count: p.shareXp / SHARE_XP, xp: p.shareXp }, // already counted from xpFrom by loadProgress
+    chest: { count: chest.length, xp: chest.reduce((sum, [, x]) => sum + x, 0) },
+    streak: { count: run, xp: STREAK_BONUS.filter(([days]) => run >= days).reduce((sum, [, xp]) => sum + xp, 0) },
+  };
 }
+
+export const earned = (p: Progress) => Object.values(xpParts(p)).reduce((sum, part) => sum + part.xp, 0);
 
 /** Mass gifts earned: the longest run of days in a row with Mass ticked on its own day (pass massOnTimeDays). */
 export const massGifts = (massDays: number[]): StreakKey[] => {

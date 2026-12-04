@@ -6,10 +6,13 @@ import { useEffect, useState } from "react";
 import { LangToggle } from "@/components/LangToggle";
 import { RegionPicker } from "@/components/RegionPicker";
 import type { Lang } from "@/content/missions";
-import { type Child, addChild, deleteAccount, listChildren, removeChild, setChildParish, signedIn, signOut } from "@/lib/data";
+import { type Child, type FullProgress, addChild, deleteAccount, listChildren, loadProgress, removeChild, setChildParish, signedIn, signOut } from "@/lib/data";
 import { BackIcon, PencilIcon, Ribbon, roundBtn } from "@/components/day";
 import { REAL_DAYS, isTrial } from "@/lib/game/unlock";
+import { MASS_HOME, SHARE_XP, SHARES_A_DAY, STREAK_BONUS, XP, balance, earned, spent, xpParts } from "@/lib/game/xp";
 import { setLang, useT } from "@/lib/i18n";
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
 import { avatars, field, parch, pill, redBtn } from "@/lib/ui";
 
 export default function Children() {
@@ -47,6 +50,13 @@ export default function Children() {
       }
     })();
   }, [router, version]);
+
+  // The child taking part: their XP, added up in "How points work".
+  const [prog, setProg] = useState<FullProgress | null>(null);
+  const me = children?.find((c) => c.id === current);
+  useEffect(() => {
+    if (me) loadProgress(me).then(setProg, () => setProg(null));
+  }, [me]);
 
   const run = (job: () => Promise<unknown>) =>
     job().then(
@@ -229,6 +239,48 @@ export default function Children() {
         </details>
       )}
 
+      {!first && (
+        <details className={`${parch} group`}>
+          <summary className="flex min-h-12 cursor-pointer items-center justify-center gap-2 p-3 font-display text-xl font-black text-crimson-dark group-open:border-b group-open:border-rim/50">
+            ⭐ {t.pointsTitle}
+          </summary>
+          <div className="flex flex-col gap-3 p-4 text-sm">
+            {me && prog && <PointsSum name={me.nickname} p={prog} />}
+            <p className="text-ink-soft">{t.pointsIntro}</p>
+            <dl className="flex flex-col divide-y divide-rim/40">
+              {(
+                [
+                  [t.stepRead, `${XP.read} XP`],
+                  [t.stepMass, fill(t.ptMass, { a: XP.mass, b: MASS_HOME })],
+                  [t.stepTask, `${XP.task} XP`],
+                  [t.stepStory, `${XP.story} XP`],
+                  [t.prayNow, fill(t.ptPray, { v: 20 })], // voice bonus: SQL 015 complete_prayer
+                  [t.ptShareName, fill(t.ptShare, { n: SHARE_XP, k: SHARES_A_DAY })],
+                  [t.dailyGift, fill(t.ptChest, { a: 5, b: 25 })], // range: SQL 020 open_chest
+                ] as const
+              ).map(([name, rule]) => (
+                <div key={name} className="flex items-baseline justify-between gap-3 py-2">
+                  <dt className="shrink-0 font-semibold">{name}</dt>
+                  <dd className="text-right font-bold text-crimson-dark">{rule}</dd>
+                </div>
+              ))}
+            </dl>
+            <div>
+              <p className="font-semibold">{t.ptStreak}</p>
+              <p className="text-ink-soft">{t.ptStreakNote}</p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {STREAK_BONUS.map(([days, xp]) => (
+                  <li key={days} className="rounded-full border-2 border-[#e4cfa4] bg-white/70 px-3 py-1 font-semibold">
+                    {fill(t.ptDays, { n: days })} <span className="font-bold text-crimson-dark">+{xp}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="text-xs text-ink-soft">{t.pointsNote}</p>
+          </div>
+        </details>
+      )}
+
       <footer className={`${parch} mt-auto flex flex-col gap-2 p-4 text-sm`}>
         <button type="button" className={pill} onClick={() => signOut().then(() => location.replace("/"))}>
           {t.signOut}
@@ -264,5 +316,52 @@ export default function Children() {
         </div>
       )}
     </main>
+  );
+}
+
+/** One child's XP added up: each kind of step, then the shop, ending at the number on their XP pill. */
+function PointsSum({ name, p }: { name: string; p: FullProgress }) {
+  const { t } = useT();
+  const parts = xpParts(p);
+  const days = (n: number) => (n === 1 ? t.ptDay : fill(t.ptDays, { n }));
+  const rows: [string, string, number][] = [
+    [t.stepRead, days(parts.read.count), parts.read.xp],
+    [t.stepMass, days(parts.mass.count), parts.mass.xp],
+    [t.stepTask, days(parts.task.count), parts.task.xp],
+    [t.stepStory, days(parts.story.count), parts.story.xp],
+    [t.prayNow, days(parts.pray.count), parts.pray.xp],
+    [t.ptShareName, parts.share.count === 1 ? t.ptOneShare : fill(t.ptShares, { n: parts.share.count }), parts.share.xp],
+    [t.dailyGift, days(parts.chest.count), parts.chest.xp],
+    [t.ptStreak, fill(t.ptRun, { n: parts.streak.count }), parts.streak.xp],
+  ];
+  const used = spent(p.bonus, p.upgrades);
+  return (
+    <section className="rounded-2xl border-2 border-[#e4cfa4] bg-white/70 p-3">
+      <h3 className="font-display text-lg font-black text-crimson-dark">{fill(t.ptSumTitle, { name })}</h3>
+      <dl className="mt-1 flex flex-col tabular-nums">
+        {rows.map(([label, note, xp]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3 py-0.5">
+            <dt>
+              {label} <span className="text-xs text-ink-soft">· {note}</span>
+            </dt>
+            <dd className="font-semibold">{xp}</dd>
+          </div>
+        ))}
+        <div className="mt-1 flex justify-between gap-3 border-t-2 border-rim/50 pt-1 font-bold">
+          <dt>{t.ptEarned}</dt>
+          <dd>{earned(p)}</dd>
+        </div>
+        {used > 0 && (
+          <div className="flex justify-between gap-3">
+            <dt>{t.ptSpent}</dt>
+            <dd className="font-semibold">−{used}</dd>
+          </div>
+        )}
+        <div className="mt-1 flex items-baseline justify-between gap-3 rounded-xl bg-[#f5c542]/30 px-2 py-1 font-display text-lg font-black text-crimson-dark">
+          <dt>{t.ptNow}</dt>
+          <dd>{balance(p)} XP</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
