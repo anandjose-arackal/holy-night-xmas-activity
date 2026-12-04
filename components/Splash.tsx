@@ -4,6 +4,7 @@
 // so the app opens ready. The second line follows the subdomain (lib/site.ts).
 import { useEffect, useState } from "react";
 import { FeastBanner } from "@/components/FeastBanner";
+import { NewsDialog } from "@/components/NewsDialog";
 import { asset } from "@/lib/asset";
 import { getCampaign, listRegions } from "@/lib/data";
 import { site } from "@/lib/site";
@@ -42,7 +43,12 @@ export function Splash() {
     Promise.race([Promise.all([work, min]), max]).then(() => setDone(true));
   }, []);
 
-  const feast = done && <FeastBanner />; // appears as the splash fades
+  const feast = done && (
+    <>
+      <FeastBanner />
+      <NewsDialog />
+    </>
+  ); // appear as the splash fades
   if (gone) return feast;
   const pct = Math.round((loaded / (IMAGES.length + 2)) * 100);
   return (

@@ -305,6 +305,12 @@ const en = {
   ptEarned: "Earned",
   ptSpent: "Spent in the shop",
   ptNow: "Points now",
+  newsTitle: "What's new",
+  newsPoints: "See how every step earns XP, and your own points added up step by step. Tap your name at the top of Home, then open \"How points work\".",
+  newsPointsGo: "See my points",
+  newsHangTitle: "Hanging treasures",
+  newsHang: "The wreath, bell, lantern, stocking and candy cane now hang high and swing in the breeze. The snowflake and the angels float in the air. Tap one to give it a push! Move them with Arrange, as before.",
+  newsGo: "Got it!",
 };
 
 const ml: typeof en = {
@@ -608,6 +614,12 @@ const ml: typeof en = {
   ptEarned: "നേടിയത്",
   ptSpent: "കടയിൽ ചെലവാക്കിയത്",
   ptNow: "ഇപ്പോഴത്തെ പോയിന്റുകൾ",
+  newsTitle: "പുതിയതെന്ത്",
+  newsPoints: "ഓരോ ഘട്ടത്തിനും എത്ര XP കിട്ടുമെന്നും, നിന്റെ പോയിന്റുകൾ എങ്ങനെ കൂടിയെന്നും കാണാം. ഹോമിന്റെ മുകളിൽ നിന്റെ പേരിൽ തൊടുക, എന്നിട്ട് \"പോയിന്റുകൾ എങ്ങനെ\" തുറക്കുക.",
+  newsPointsGo: "എന്റെ പോയിന്റുകൾ കാണുക",
+  newsHangTitle: "തൂങ്ങിയാടുന്ന നിധികൾ",
+  newsHang: "റീത്ത്, മണി, വിളക്ക്, സോക്സ്, മിഠായിക്കോൽ എന്നിവ ഇപ്പോൾ ഉയരത്തിൽ തൂങ്ങി കാറ്റിൽ ആടുന്നു. മഞ്ഞുതുള്ളിയും മാലാഖമാരും വായുവിൽ പറക്കുന്നു. ഒന്ന് തൊട്ട് ആട്ടി നോക്കൂ! മുമ്പത്തെപ്പോലെ ക്രമീകരിക്കുക (Arrange) വഴി നീക്കാം.",
+  newsGo: "ശരി!",
 };
 
 const ui = { en, ml };
