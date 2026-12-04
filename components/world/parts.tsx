@@ -270,7 +270,8 @@ export function Well({ p }: { p: V3 }) {
   );
 }
 
-export function Lantern({ p, forceOn }: { p: V3; forceOn?: boolean }) {
+/** `hanging`: the lamp alone, no post, for one that hangs on a string. */
+export function Lantern({ p, forceOn, hanging }: { p: V3; forceOn?: boolean; hanging?: boolean }) {
   const [on, setOn] = useState(true);
   const mat = useMemo(() => lit("#ffcf7a"), []);
   useFrame(({ clock }) => {
@@ -281,7 +282,7 @@ export function Lantern({ p, forceOn }: { p: V3; forceOn?: boolean }) {
   return (
     <Pick onPick={() => setOn((v) => !v)}>
       <group position={p}>
-        <B g="cyl" m={M.woodDark} p={[0, 0.75, 0]} s={[0.06, 1.5, 0.06]} />
+        {!hanging && <B g="cyl" m={M.woodDark} p={[0, 0.75, 0]} s={[0.06, 1.5, 0.06]} />}
         <B m={M.woodDark} p={[0, 1.55, 0]} s={[0.36, 0.06, 0.36]} />
         <B m={M.woodDark} p={[0, 2.0, 0]} s={[0.42, 0.08, 0.42]} />
         <mesh geometry={G.box} material={mat} position={[0, 1.78, 0]} scale={[0.28, 0.38, 0.28]} />

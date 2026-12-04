@@ -87,6 +87,11 @@ export type Piece = {
   image?: string;
   fixed?: boolean;
   sky?: boolean;
+  /**
+   * Hung in the air instead of standing on the ground: `rope` swings on a string like a pendulum,
+   * `drift` floats and spins like a snowflake, `fly` hovers like an angel. `lift` is how high its bottom is, in its own heights. The spot is the ground under it.
+   */
+  air?: { kind: "rope" | "drift" | "fly"; lift: number };
 };
 
 const s = (tall: Spot, wide: Spot) => ({ tall, wide });
@@ -127,6 +132,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 1,
     spot: s([0.27, 0.6], [0.05, 0.8]),
     glb: "/models/wreath.glb",
+    air: { kind: "rope", lift: 1 },
   },
   fire: {
     name: { en: "Warm Fire", ml: "തീക്കുണ്ഡം" },
@@ -141,6 +147,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 0.8,
     spot: s([0.92, 0.82], [0.28, 0.72]),
     glb: "/models/bell.glb",
+    air: { kind: "rope", lift: 1.2 },
   },
   lilies: {
     name: { en: "Lily", ml: "ലില്ലിപ്പൂവ്" },
@@ -158,8 +165,9 @@ export const PIECES: Record<PieceKey, Piece> = {
   lantern: {
     name: { en: "Oil Lantern", ml: "എണ്ണവിളക്ക്" },
     desc: { en: "A small light to guide the way in the dark.", ml: "ഇരുട്ടിൽ വഴികാട്ടുന്ന ഒരു ചെറിയ വെളിച്ചം." },
-    height: 0.9,
+    height: 0.55,
     spot: s([0.7, 0.78], [0.3, 0.8]),
+    air: { kind: "rope", lift: 2.2 },
   },
   hay: {
     name: { en: "Hay Bundle", ml: "വൈക്കോൽ കെട്ട്" },
@@ -344,6 +352,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 1.8,
     spot: s([0.08, 0.66], [0.15, 0.63]),
     glb: "/models/angel.glb",
+    air: { kind: "fly", lift: 0.6 },
   },
   trumpetAngel: {
     name: { en: "Angel with Trumpet", ml: "കാഹളമൂതുന്ന മാലാഖ" },
@@ -351,6 +360,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 1.8,
     spot: s([0.16, 0.62], [0.1, 0.66]),
     glb: "/models/angel-trumpet.glb",
+    air: { kind: "fly", lift: 0.7 },
   },
   candle: {
     name: { en: "Christmas Candles", ml: "ക്രിസ്മസ് മെഴുകുതിരികൾ" },
@@ -365,6 +375,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 1,
     spot: s([0.36, 0.78], [0.26, 0.92]),
     glb: "/models/snowflake.glb",
+    air: { kind: "drift", lift: 1.3 },
   },
   candy: {
     name: { en: "Candy Cane", ml: "മിഠായിക്കോൽ" },
@@ -372,6 +383,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 1,
     spot: s([0.42, 0.82], [0.48, 0.97]),
     glb: "/models/candy.glb",
+    air: { kind: "rope", lift: 1.1 },
   },
   gingerbread: {
     name: { en: "Gingerbread", ml: "ജിഞ്ചർബ്രെഡ്" },
@@ -386,6 +398,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 0.9,
     spot: s([0.58, 0.9], [0.82, 0.9]),
     glb: "/models/socks.glb",
+    air: { kind: "rope", lift: 1 },
   },
   gift: {
     name: { en: "Christmas Gift", ml: "ക്രിസ്മസ് സമ്മാനം" },

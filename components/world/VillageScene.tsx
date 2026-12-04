@@ -21,6 +21,7 @@ import type { MapControls as MapControlsImpl } from "three-stdlib";
 import {
   PIECES,
   walkable,
+  type Piece,
   type PaintingKey,
   type PieceKey,
   type Placement,
@@ -74,10 +75,12 @@ export function Model({
   url,
   height,
   part,
+  shadow = true,
 }: {
   url: string;
   height: number;
   part?: number;
+  shadow?: boolean;
 }) {
   const { scene: whole, animations } = useGLTF(url);
   const scene = useMemo(() => {
@@ -111,7 +114,7 @@ export function Model({
   }, [scene, whole, height]);
   return (
     <>
-      <GroundShadow w={fit.w} />
+      {shadow && <GroundShadow w={fit.w} />}
       <group position={fit.offset} scale={fit.s}>
         <primitive object={scene} />
       </group>
@@ -120,7 +123,7 @@ export function Model({
 }
 
 /** A procedural stand-in, measured once and scaled to `height` with its feet at 0, like a GLB. */
-function Fit({ height, children }: { height: number; children: ReactNode }) {
+function Fit({ height, shadow = true, children }: { height: number; shadow?: boolean; children: ReactNode }) {
   const g = useRef<THREE.Group>(null);
   const [w, setW] = useState(0);
   useLayoutEffect(() => {
@@ -137,8 +140,77 @@ function Fit({ height, children }: { height: number; children: ReactNode }) {
   }, [height]);
   return (
     <>
-      {w > 0 && <GroundShadow w={w} />}
+      {shadow && w > 0 && <GroundShadow w={w} />}
       <group ref={g}>{children}</group>
+    </>
+  );
+}
+
+// The string a hanging piece swings on: fades out going up, as if tied to something above the picture.
+const ropeMaterial = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: { color: { value: new THREE.Color("#c9a24a") } },
+  vertexShader:
+    "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader:
+    "uniform vec3 color; varying vec2 vUv; void main() { gl_FragColor = vec4(color, 1.0 - smoothstep(0.35, 1.0, vUv.y)); }",
+});
+
+const G = 13.7; // gravity in scene units: a grown-up is about 2.5 units, so a metre is about 1.4
+
+/**
+ * Holds a piece up in the air with a little physics. `rope`: a damped pendulum on a string, nudged by a soft breeze;
+ * a tap pushes it. `drift` / `fly`: floats on a spring of air (buoyancy against gravity) with a slow flutter and spin; a tap puffs it up.
+ */
+function Air({ air, height, poke, children }: { air: NonNullable<Piece["air"]>; height: number; poke: number; children: ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  const st = useRef({ a: 0, v: 0, y: 0, vy: 0, last: 0 });
+  const rope = air.kind === "rope" ? height * 2.5 : 0;
+  const pivot = height * (air.lift + 1) + rope; // rope: where the string is tied; drift: the piece's top
+  const hang = rope ? pivot - height * air.lift : height; // pivot down to the piece's bottom
+  useFrame(({ clock }, delta) => {
+    const o = g.current;
+    if (!o) return;
+    const s = st.current;
+    if (!P.motion.on) {
+      o.position.set(0, pivot, 0);
+      o.rotation.set(0, 0, 0);
+      return;
+    }
+    const dt = Math.min(delta, 1 / 30); // a slow frame must not blow up the integration
+    const t = clock.elapsedTime;
+    if (poke && poke !== s.last) {
+      s.last = poke;
+      if (rope) s.v += 0.9; // about a 25° swing
+      else s.vy += height * 2;
+    }
+    if (rope) {
+      const L = rope + height * 0.5; // string plus half the piece: to its centre of mass
+      const breeze = Math.sin(t * 0.9) * 0.18 + Math.sin(t * 2.3 + 1) * 0.07;
+      s.v += (-(G / L) * Math.sin(s.a) - 0.5 * s.v + breeze) * dt; // semi-implicit Euler: stable for a pendulum
+      s.a += s.v * dt;
+      o.position.set(0, pivot, 0);
+      o.rotation.set(0, 0, s.a);
+    } else {
+      s.vy += (-6 * s.y - 2 * s.vy) * dt; // air pushes it back to its height; drag calms it
+      s.y += s.vy * dt;
+      o.position.set(Math.sin(t * 0.6) * height * 0.15, pivot + s.y + Math.sin(t * 1.1) * height * 0.06, 0);
+      const spin = air.kind === "drift"; // a snowflake turns round and round; a flying angel keeps facing us
+      o.rotation.set(Math.sin(t * 0.8) * (spin ? 0.15 : 0.05), spin ? t * 0.5 : Math.sin(t * 0.4) * 0.2, Math.sin(t * 0.7) * (spin ? 0.12 : 0.05));
+    }
+  });
+  return (
+    <>
+      <GroundShadow w={height * 0.6} />
+      <group ref={g}>
+        {rope > 0 && (
+          <mesh position={[0, rope / 2, 0]} material={ropeMaterial}>
+            <cylinderGeometry args={[height * 0.012, height * 0.012, rope, 6, 1, true]} />
+          </mesh>
+        )}
+        <group position={[0, -hang, 0]}>{children}</group>
+      </group>
     </>
   );
 }
@@ -150,7 +222,7 @@ const king = (robe: keyof typeof P.M) => (
 const STAND_INS: Partial<Record<PieceKey, ReactNode>> = {
   olive: <P.OliveTree p={O} />,
   lilies: <P.Lilies p={O} />,
-  lantern: <P.Lantern p={O} forceOn />, // stand-in until a lantern model exists
+  lantern: <P.Lantern p={O} forceOn hanging />, // stand-in until a lantern model exists
   hay: <P.B g="box" m={P.M.hay} p={[0, 0.3, 0]} s={[1, 0.6, 0.6]} />,
   manger: <P.Manger p={O} />,
   donkey: <P.Donkey p={O} />,
@@ -349,10 +421,12 @@ function HitPad({
   pieceKey,
   height,
   scale,
+  lift = 0,
 }: {
   pieceKey: PieceKey;
   height: number;
   scale: number;
+  lift?: number;
 }) {
   const m = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => {
@@ -364,7 +438,7 @@ function HitPad({
     );
   });
   return (
-    <mesh ref={m} position={[0, height * 0.5, 0]} userData={{ pieceKey }}>
+    <mesh ref={m} position={[0, height * (lift + 0.5), 0]} userData={{ pieceKey }}>
       <circleGeometry args={[1, 24]} />
       <meshBasicMaterial transparent opacity={0} depthWrite={false} />
     </mesh>
@@ -400,7 +474,7 @@ const FLAMES: Partial<Record<PieceKey, { y: number; size: number; power: number;
   fire: { y: 0.45, size: 1.8, power: 18 },
   firewood: { y: 0.55, size: 1.6, power: 14 },
   candle: { y: 0.85, size: 1.2, power: 6, color: "#ffc870" },
-  lantern: { y: 0.85, size: 1.2, power: 6, color: "#ffd38a" },
+  lantern: { y: 0.5, size: 1.6, power: 6, color: "#ffd38a" }, // the hanging lamp, no post
 };
 
 export function VillageScene({
@@ -556,7 +630,7 @@ export function VillageScene({
           >
             <group rotation={[0.22, 0, 0]}>
               {arranging && (
-                <HitPad pieceKey={key} height={piece.height} scale={scale} />
+                <HitPad pieceKey={key} height={piece.height} scale={scale} lift={piece.air?.lift} />
               )}
               {lv >= 2 && (
                 // Upgraded: a gold ring on the ground, like a plinth.
@@ -573,18 +647,23 @@ export function VillageScene({
                   on={arranging && drag?.key !== key}
                   phase={pieces.indexOf(key) * 1.7}
                 >
-                  <Reaction at={poke?.key === key ? poke.at : 0} kind={reaction(key)[0]} height={piece.height}>
-                  <Turn turn={turn}>
-                    {piece.glb ? (
-                      // Its own loading boundary: a new treasure loading must not hide (and tear down) the whole scene.
-                      <Suspense fallback={null}>
-                        <Model url={piece.glb} height={piece.height} part={piece.part} />
-                      </Suspense>
-                    ) : (
-                      <Fit height={piece.height}>{STAND_INS[key]}</Fit>
-                    )}
-                  </Turn>
-                  </Reaction>
+                  {(() => {
+                    const body = (
+                      <Turn turn={turn}>
+                        {piece.glb ? (
+                          // Its own loading boundary: a new treasure loading must not hide (and tear down) the whole scene.
+                          <Suspense fallback={null}>
+                            <Model url={piece.glb} height={piece.height} part={piece.part} shadow={!piece.air} />
+                          </Suspense>
+                        ) : (
+                          <Fit height={piece.height} shadow={!piece.air}>{STAND_INS[key]}</Fit>
+                        )}
+                      </Turn>
+                    );
+                    const pokedAt = poke?.key === key ? poke.at : 0;
+                    // Glows ride inside the wrapper, so a swinging lantern's light swings with it.
+                    const glows = (
+                      <>
                   {poke?.key === key && (reaction(key)[0] === "flame" || reaction(key)[0] === "shine") && (
                     // The flame flares up (on top of its night glow), or a gold shine with sparkles.
                     <>
@@ -610,6 +689,18 @@ export function VillageScene({
                       color={FLAMES[key].color}
                     />
                   )}
+                      </>
+                    );
+                    return piece.air ? (
+                      // Hung or floating: a tap pushes it, instead of the standing pieces' little dance.
+                      <Air air={piece.air} height={piece.height} poke={pokedAt}>{body}{glows}</Air>
+                    ) : (
+                      <>
+                        <Reaction at={pokedAt} kind={reaction(key)[0]} height={piece.height}>{body}</Reaction>
+                        {glows}
+                      </>
+                    );
+                  })()}
                 </Wiggle>
               </P.Appear>
               {(sel === key || drag?.key === key) && (
