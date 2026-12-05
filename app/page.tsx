@@ -104,6 +104,26 @@ export default function SignIn() {
           </>
         ) : (
           <form action={submit} className="flex flex-col gap-3">
+            {mode === "signup" && (
+              // Returning families on a new or cleared device land here (see the localStorage check above).
+              <div role="note" className="flex flex-col gap-2 rounded-2xl border-[3px] border-[#f5c542] bg-gradient-to-b from-[#fff6d8] to-[#f3dfae] p-4 shadow-[0_3px_0_#c99a3b]">
+                <p className="flex items-center gap-2 font-display text-xl font-black text-crimson-dark">
+                  <span aria-hidden>🔑</span>
+                  {t.haveAccountTitle}
+                </p>
+                <p className="text-sm leading-relaxed text-ink">{t.haveAccountBody}</p>
+                <button
+                  type="button"
+                  className="min-h-11 rounded-full border-[3px] border-rim bg-[#fffaf0] px-4 font-display text-lg font-bold text-crimson-dark transition active:translate-y-0.5"
+                  onClick={() => {
+                    setMode("signin");
+                    setStatus("idle");
+                  }}
+                >
+                  {t.haveAccountBtn}
+                </button>
+              </div>
+            )}
             <label className={field}>
               <MailIcon className="shrink-0 text-ink-soft" />
               <span className="sr-only">{t.emailOrPhone}</span>
