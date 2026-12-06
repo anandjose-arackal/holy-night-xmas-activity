@@ -3,6 +3,7 @@ import type { Lang } from "@/content/missions";
 import { type Campaign, DEFAULT_CAMPAIGN, isOpen, TRIAL_DAYS, localDate, now, openDate, todayDay, xpFromDay } from "@/lib/game/unlock";
 import { MASS_HOME, SHARES_A_DAY, SHARE_XP, XP, canBuy, canUpgrade, earned, nextUpgrade, type Progress, type Step, type Upgrade } from "@/lib/game/xp";
 import type { PrayerSet } from "@/content/prayers";
+import { FEAST_DATE } from "@/content/feastQuiz";
 import { hasBig, prayXp, repsOf } from "@/lib/voice/accumulator";
 import type { TreeState } from "@/lib/tree";
 import type { BonusKey, PieceKey, VillageLayout } from "@/lib/village/layout";
@@ -170,6 +171,8 @@ type LocalProgress = {
   bonus: BonusKey[];
   upgrades: Upgrade[];
   chests: Record<number, number>;
+  /** Feast quiz XP once paid (null: not played). */
+  feast: number | null;
   layout: unknown;
 };
 const progressKey = (id: string) => `progress-${id}`;
@@ -186,6 +189,7 @@ const readProgress = (id: string): LocalProgress => ({
   bonus: [],
   upgrades: [],
   chests: {},
+  feast: null,
   layout: null,
   ...JSON.parse(localStorage.getItem(progressKey(id)) ?? "{}"),
 });
@@ -215,6 +219,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
       bonus: p.bonus,
       upgrades: p.upgrades,
       chestXp: p.chests,
+      feastXp: p.feast ?? 0,
       layout: p.layout,
       xpFrom,
     };
@@ -247,6 +252,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     bonus: bonus.map((b) => b.item).filter((i) => !i.startsWith("up")),
     upgrades: bonus.map((b) => b.item as string).filter((i): i is Upgrade => /^up[23]:/.test(i)),
     chestXp: xpOf("chest"),
+    feastXp: steps.filter((x) => x.step === "feast").reduce((n, x) => n + (x.xp ?? 0), 0),
     layout: layout[0]?.data ?? null,
     xpFrom,
   };
@@ -343,6 +349,19 @@ export async function openChest(id: string): Promise<number> {
     return xp;
   }
   const { data, error } = await supabase.rpc("open_chest", { p_child: id });
+  if (error) throw error;
+  return data as number;
+}
+
+/** The St. Nicholas feast quiz finished with `xp` (0-210): pays once, on 6 December only. Returns the XP paid (0 if already counted). */
+export async function recordFeastQuiz(id: string, xp: number): Promise<number> {
+  if (!supabase) {
+    const p = readProgress(id);
+    if (p.feast != null || localDate(now(), DEFAULT_CAMPAIGN.tz).slice(5) !== FEAST_DATE) return 0;
+    writeProgress(id, { ...p, feast: xp });
+    return xp;
+  }
+  const { data, error } = await supabase.rpc("record_feast_quiz", { p_child: id, p_xp: xp });
   if (error) throw error;
   return data as number;
 }

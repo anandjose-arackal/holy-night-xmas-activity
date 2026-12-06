@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { streakXp } from "../../content/feastQuiz.ts";
 import { balance, canBuy, currentStreak, earned, emptyProgress, longestRun } from "./xp.ts";
 
 test("each step pays once per day", () => {
@@ -86,4 +87,10 @@ test("xpParts splits earned XP by kind and adds up to it", async () => {
   assert.deepEqual(parts.share, { count: 2, xp: 40 });
   assert.deepEqual(parts.streak, { count: 3, xp: 25 });
   assert.equal(Object.values(parts).reduce((n, x) => n + x.xp, 0), earned(p));
+});
+
+test("feast quiz: a run of right answers pays 10, 20, 30...; a wrong one resets it", () => {
+  assert.deepEqual(streakXp([true, true, true, true, true, true]), [10, 20, 30, 40, 50, 60]);
+  assert.deepEqual(streakXp([true, true, false, true, true, true]), [10, 20, 0, 10, 20, 30]);
+  assert.equal(earned({ ...emptyProgress(), feastXp: 210 }), 210);
 });

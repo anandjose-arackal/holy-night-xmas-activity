@@ -257,6 +257,7 @@ export default function Children() {
                   [t.prayNow, fill(t.ptPray, { v: 20 })], // voice bonus: SQL 015 complete_prayer
                   [t.ptShareName, fill(t.ptShare, { n: SHARE_XP, k: SHARES_A_DAY })],
                   [t.dailyGift, fill(t.ptChest, { a: 5, b: 25 })], // range: SQL 020 open_chest
+                  [t.ptFeast, t.ptFeastRule], // SQL 024 record_feast_quiz
                 ] as const
               ).map(([name, rule]) => (
                 <div key={name} className="flex items-baseline justify-between gap-3 py-2">
@@ -332,6 +333,7 @@ function PointsSum({ name, p }: { name: string; p: FullProgress }) {
     [t.prayNow, days(parts.pray.count), parts.pray.xp],
     [t.ptShareName, parts.share.count === 1 ? t.ptOneShare : fill(t.ptShares, { n: parts.share.count }), parts.share.xp],
     [t.dailyGift, days(parts.chest.count), parts.chest.xp],
+    ...(parts.feast.count ? [[t.ptFeast, "6/12", parts.feast.xp] as [string, string, number]] : []),
     [t.ptStreak, fill(t.ptRun, { n: parts.streak.count }), parts.streak.xp],
   ];
   const used = spent(p.bonus, p.upgrades);
