@@ -16,7 +16,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     .filter(Boolean)
     .join("\n");
 
-  const btn = { padding: "12px 16px", borderRadius: 10, border: "1px solid #ccc", fontSize: 16, background: "#fff" };
+  const btn = { padding: "12px 16px", borderRadius: 10, border: "1px solid #ccc", fontSize: 16, background: "#fff", color: "#111" };
 
   return (
     <html lang="en" translate="no">

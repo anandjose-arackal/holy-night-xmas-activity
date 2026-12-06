@@ -18,9 +18,25 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#24151a", viewportFit: "cover" };
 
+// Chrome with site data (cookies) blocked throws SecurityError on any localStorage read, which crashed every page.
+// Swap in an in-memory store before the app runs. shortcut: nothing persists, so these users sign in on each visit.
+const storageFallback = `for (const k of ["localStorage", "sessionStorage"]) {
+  try { window[k].getItem("_"); } catch {
+    const m = new Map();
+    Object.defineProperty(window, k, { configurable: true, value: {
+      getItem: (x) => (m.has(x) ? m.get(x) : null), setItem: (x, v) => void m.set(x, String(v)),
+      removeItem: (x) => void m.delete(x), clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null,
+      get length() { return m.size; },
+    } });
+  }
+}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" translate="no" className={`${latin.variable} ${malayalam.variable} ${malayalamTight.variable} ${serif.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: storageFallback }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}
         <Frost />
