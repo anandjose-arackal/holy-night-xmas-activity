@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#24151a", viewportFit: "cover" 
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${latin.variable} ${malayalam.variable} ${malayalamTight.variable} ${serif.variable} h-full antialiased`}>
+    <html lang="en" translate="no" className={`${latin.variable} ${malayalam.variable} ${malayalamTight.variable} ${serif.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         {children}
         <Frost />
