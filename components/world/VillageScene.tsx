@@ -206,7 +206,6 @@ const king = (robe: keyof typeof P.M) => (
 const STAND_INS: Partial<Record<PieceKey, ReactNode>> = {
   olive: <P.OliveTree p={O} />,
   lilies: <P.Lilies p={O} />,
-  lantern: <P.Lantern p={O} forceOn hanging />, // stand-in until a lantern model exists
   hay: <P.B g="box" m={P.M.hay} p={[0, 0.3, 0]} s={[1, 0.6, 0.6]} />,
   manger: <P.Manger p={O} />,
   donkey: <P.Donkey p={O} />,

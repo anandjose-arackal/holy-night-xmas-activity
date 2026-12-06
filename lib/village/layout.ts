@@ -167,6 +167,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     desc: { en: "A small light to guide the way in the dark.", ml: "ഇരുട്ടിൽ വഴികാട്ടുന്ന ഒരു ചെറിയ വെളിച്ചം." },
     height: 0.55,
     spot: s([0.7, 0.78], [0.3, 0.8]),
+    glb: "/models/lantern.glb",
     air: { kind: "rope", lift: 0 },
   },
   hay: {
