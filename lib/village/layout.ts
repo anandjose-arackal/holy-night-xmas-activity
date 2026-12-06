@@ -129,7 +129,7 @@ export const PIECES: Record<PieceKey, Piece> = {
   wreath: {
     name: { en: "Advent Wreath", ml: "ആഗമനകാല റീത്ത്" },
     desc: { en: "A circle of green: God's love never ends.", ml: "പച്ചയുടെ വൃത്തം: ദൈവസ്നേഹത്തിന് അവസാനമില്ല." },
-    height: 1,
+    height: 1.3,
     spot: s([0.27, 0.6], [0.05, 0.8]),
     glb: "/models/wreath.glb",
     air: { kind: "rope", lift: 0 },
@@ -144,7 +144,7 @@ export const PIECES: Record<PieceKey, Piece> = {
   bell: {
     name: { en: "Bell", ml: "മണി" },
     desc: { en: "It rings out the good news: Jesus is coming!", ml: "സന്തോഷവാർത്ത മുഴക്കുന്നു: ഈശോ വരുന്നു!" },
-    height: 0.8,
+    height: 1.05,
     spot: s([0.92, 0.82], [0.28, 0.72]),
     glb: "/models/bell.glb",
     air: { kind: "rope", lift: 0 },
