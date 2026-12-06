@@ -88,7 +88,7 @@ export type Piece = {
   fixed?: boolean;
   sky?: boolean;
   /**
-   * Hung in the air instead of standing on the ground: `rope` swings on a string like a pendulum,
+   * Hung in the air instead of standing on the ground: `rope` hangs from a hidden nail at its spot (a wall, a roof, anywhere: no ground needed) and swings,
    * `drift` floats and spins like a snowflake, `fly` hovers like an angel. `lift` is how high its bottom is, in its own heights. The spot is the ground under it.
    */
   air?: { kind: "rope" | "drift" | "fly"; lift: number };
@@ -132,7 +132,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 1,
     spot: s([0.27, 0.6], [0.05, 0.8]),
     glb: "/models/wreath.glb",
-    air: { kind: "rope", lift: 1 },
+    air: { kind: "rope", lift: 0 },
   },
   fire: {
     name: { en: "Warm Fire", ml: "തീക്കുണ്ഡം" },
@@ -147,7 +147,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 0.8,
     spot: s([0.92, 0.82], [0.28, 0.72]),
     glb: "/models/bell.glb",
-    air: { kind: "rope", lift: 1.2 },
+    air: { kind: "rope", lift: 0 },
   },
   lilies: {
     name: { en: "Lily", ml: "ലില്ലിപ്പൂവ്" },
@@ -167,7 +167,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     desc: { en: "A small light to guide the way in the dark.", ml: "ഇരുട്ടിൽ വഴികാട്ടുന്ന ഒരു ചെറിയ വെളിച്ചം." },
     height: 0.55,
     spot: s([0.7, 0.78], [0.3, 0.8]),
-    air: { kind: "rope", lift: 2.2 },
+    air: { kind: "rope", lift: 0 },
   },
   hay: {
     name: { en: "Hay Bundle", ml: "വൈക്കോൽ കെട്ട്" },
@@ -383,7 +383,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 1,
     spot: s([0.42, 0.82], [0.48, 0.97]),
     glb: "/models/candy.glb",
-    air: { kind: "rope", lift: 1.1 },
+    air: { kind: "rope", lift: 0 },
   },
   gingerbread: {
     name: { en: "Gingerbread", ml: "ജിഞ്ചർബ്രെഡ്" },
@@ -398,7 +398,7 @@ export const PIECES: Record<PieceKey, Piece> = {
     height: 0.9,
     spot: s([0.58, 0.9], [0.82, 0.9]),
     glb: "/models/socks.glb",
-    air: { kind: "rope", lift: 1 },
+    air: { kind: "rope", lift: 0 },
   },
   gift: {
     name: { en: "Christmas Gift", ml: "ക്രിസ്മസ് സമ്മാനം" },
@@ -489,7 +489,7 @@ function cleanPlacement(raw: unknown, unlocked: Set<PieceKey>, painting: Paintin
     if (![u, w, turn].every((n) => typeof n === "number" && Number.isFinite(n)) || u < 0 || u > 1 || w < 0 || w > 1) continue;
     const piece = PIECES[k as PieceKey];
     // A spot saved on an older background can land on a wall or rock of the new one: back to its default spot.
-    out[k as PieceKey] = piece.sky || walkable(painting, [u, w]) ? [u, w, turn] : [...piece.spot[painting], turn];
+    out[k as PieceKey] = piece.sky || piece.air?.kind === "rope" || walkable(painting, [u, w]) ? [u, w, turn] : [...piece.spot[painting], turn];
   }
   return out;
 }

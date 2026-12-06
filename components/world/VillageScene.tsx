@@ -146,29 +146,18 @@ function Fit({ height, shadow = true, children }: { height: number; shadow?: boo
   );
 }
 
-// The string a hanging piece swings on: fades out going up, as if tied to something above the picture.
-const ropeMaterial = new THREE.ShaderMaterial({
-  transparent: true,
-  depthWrite: false,
-  uniforms: { color: { value: new THREE.Color("#c9a24a") } },
-  vertexShader:
-    "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-  fragmentShader:
-    "uniform vec3 color; varying vec2 vUv; void main() { gl_FragColor = vec4(color, 1.0 - smoothstep(0.35, 1.0, vUv.y)); }",
-});
-
 const G = 13.7; // gravity in scene units: a grown-up is about 2.5 units, so a metre is about 1.4
 
 /**
- * Holds a piece up in the air with a little physics. `rope`: a damped pendulum on a string, nudged by a soft breeze;
+ * Holds a piece up in the air with a little physics. `rope`: a damped pendulum from a hidden nail at its top (on a wall, like a wreath), nudged by a soft breeze;
  * a tap pushes it. `drift` / `fly`: floats on a spring of air (buoyancy against gravity) with a slow flutter and spin; a tap puffs it up.
  */
 function Air({ air, height, poke, children }: { air: NonNullable<Piece["air"]>; height: number; poke: number; children: ReactNode }) {
   const g = useRef<THREE.Group>(null);
   const st = useRef({ a: 0, v: 0, y: 0, vy: 0, last: 0 });
-  const rope = air.kind === "rope" ? height * 2.5 : 0;
-  const pivot = height * (air.lift + 1) + rope; // rope: where the string is tied; drift: the piece's top
-  const hang = rope ? pivot - height * air.lift : height; // pivot down to the piece's bottom
+  const rope = air.kind === "rope";
+  const pivot = height * (air.lift + 1); // rope: the nail at the piece's top; drift: the piece's top
+  const hang = height; // pivot down to the piece's bottom
   useFrame(({ clock }, delta) => {
     const o = g.current;
     if (!o) return;
@@ -186,7 +175,7 @@ function Air({ air, height, poke, children }: { air: NonNullable<Piece["air"]>; 
       else s.vy += height * 2;
     }
     if (rope) {
-      const L = rope + height * 0.5; // string plus half the piece: to its centre of mass
+      const L = height * 0.5; // nail to the piece's centre of mass
       const breeze = Math.sin(t * 0.9) * 0.18 + Math.sin(t * 2.3 + 1) * 0.07;
       s.v += (-(G / L) * Math.sin(s.a) - 0.5 * s.v + breeze) * dt; // semi-implicit Euler: stable for a pendulum
       s.a += s.v * dt;
@@ -202,13 +191,8 @@ function Air({ air, height, poke, children }: { air: NonNullable<Piece["air"]>; 
   });
   return (
     <>
-      <GroundShadow w={height * 0.6} />
+      {!rope && <GroundShadow w={height * 0.6} />}
       <group ref={g}>
-        {rope > 0 && (
-          <mesh position={[0, rope / 2, 0]} material={ropeMaterial}>
-            <cylinderGeometry args={[height * 0.012, height * 0.012, rope, 6, 1, true]} />
-          </mesh>
-        )}
         <group position={[0, -hang, 0]}>{children}</group>
       </group>
     </>
@@ -571,7 +555,8 @@ export function VillageScene({
         ];
         let to = spot;
         // Off the ground: stop at the edge, unless the piece itself started off it (then it follows the finger until it is back).
-        if (!walkable(k, to) && walkable(k, cur.spot)) {
+        // Hung pieces go anywhere: on a wall or a roof, like a wreath.
+        if (PIECES[key].air?.kind !== "rope" && !walkable(k, to) && walkable(k, cur.spot)) {
           const last = cur.spot;
           let [lo, hi] = [0, 1];
           for (let i = 0; i < 12; i++) {
@@ -612,7 +597,9 @@ export function VillageScene({
         const piece = PIECES[key];
         if (!piece.glb && !STAND_INS[key]) return null; // no model yet (water jar): not shown until one is added
         const [u, w, turn] = at(key);
-        const { position, scale: s0 } = place(k, [u, w]);
+        const { position } = place(k, [u, w]);
+        // A hung piece on a wall or roof is high in the picture, where size shrinks towards the horizon: keep a near-ground size.
+        const s0 = place(k, [u, piece.air?.kind === "rope" ? Math.max(w, 0.8) : w]).scale;
         const lv = levels[key] ?? 1;
         const scale = s0 * LEVEL_SCALE[lv];
         return (
