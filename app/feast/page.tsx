@@ -50,7 +50,7 @@ export default function FeastQuiz() {
     }
   };
 
-  const feastDay = localDate(now(), "Asia/Kolkata").slice(5) === FEAST_DATE;
+  const feastDay = !!ctx && localDate(now(), "Asia/Kolkata").slice(5) === FEAST_DATE; // after ctx: no clock read during prerender
   const q = FEAST_QUIZ[step];
   const answered = picks.length > step;
 
