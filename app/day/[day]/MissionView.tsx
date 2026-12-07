@@ -530,8 +530,13 @@ export function MissionView({ mission }: { mission: Mission }) {
                   className="h-[640px] max-h-[80dvh] w-full rounded-2xl border-0 bg-white"
                 />
               )}
-              <Divider />
-              <p className="text-lg leading-relaxed whitespace-pre-line">{m.story.body}</p>
+              {/* With a video, the video is the story: no text under it. */}
+              {!video && (
+                <>
+                  <Divider />
+                  <p className="text-lg leading-relaxed whitespace-pre-line">{m.story.body}</p>
+                </>
+              )}
             </article>
             {done("story") ? (
               <>
