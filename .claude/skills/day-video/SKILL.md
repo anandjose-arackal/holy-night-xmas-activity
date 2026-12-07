@@ -59,6 +59,6 @@ Send both `out/whatsapp/` videos to the user and paste both messages for the day
 
 ## Video structure (keep it)
 
-Treasure unlock (day, today's theme, treasure line) → reading (Bible part said aloud, the reflection, then only the Gospel reference) → quiz with no answer shown → task → prayer (which prayer, how many times; no minutes) → story (cut to about 17 s) → treasure GLB drops into the app's 3D village → silent end card (log in and record progress, take the quiz, build the village). No waiting between screens: each scene lasts as long as its narration.
+Treasure unlock (day, today's theme, treasure line) → reading (Bible part said aloud, then "വിചിന്തനം" and the reflection, then only the Gospel reference) → quiz with no answer shown → task → prayer (which prayer, how many times; no minutes) → story (cut to about 17 s) → treasure GLB drops into the app's 3D village → silent end card (log in and record progress, take the quiz, build the village). No waiting between screens: each scene lasts as long as its narration.
 
 The Malayalam narration and message wording are drafts awaiting review; say so if the user asks.
