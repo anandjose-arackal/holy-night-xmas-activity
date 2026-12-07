@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 // Slow snow that frosts the screen over a few minutes, edges first; a finger or a pressed mouse wipes it clean.
 // One canvas over the page that never takes a tap (pointer-events: none): wiping is read from window events.
 
-const HIDE = ["/play", "/bible/read"]; // the village drags to pan; long reading needs a clear page
+const HIDE = ["/play", "/calendar", "/bible/read", "/admin"]; // the villages stay clear; long reading needs a clear page; admins copy table text
 const FULL_SECONDS = 2400; // formula target; edges look frosted after about 20 minutes of use (measured 10 at 1200)
 const MAX_ALPHA = 0.55; // frost never hides the page fully
 const FROST_SCALE = 0.5; // the frost layer is drawn at half resolution: soft and cheap
