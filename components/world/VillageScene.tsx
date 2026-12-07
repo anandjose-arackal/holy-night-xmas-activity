@@ -452,12 +452,12 @@ type Props = {
 /** Upgraded pieces stand taller; level 3 also sparkles. */
 const LEVEL_SCALE = [1, 1, 1.15, 1.3];
 
-/** Pieces that give light at night: where the flame is (share of the piece's height), glow size, light power. */
-const FLAMES: Partial<Record<PieceKey, { y: number; size: number; power: number; color?: string }>> = {
+/** Pieces that give light at night: where the flame is (share of the piece's height), glow size, light power, brightness. */
+const FLAMES: Partial<Record<PieceKey, { y: number; size: number; power: number; color?: string; dim?: number }>> = {
   fire: { y: 0.45, size: 1.8, power: 18 },
   firewood: { y: 0.55, size: 1.6, power: 14 },
   candle: { y: 0.85, size: 1.2, power: 6, color: "#ffc870" },
-  lantern: { y: 0.5, size: 1.6, power: 6, color: "#ffd38a" }, // the hanging lamp, no post
+  lantern: { y: 0.5, size: 1.6, power: 6, color: "#ffd38a", dim: 0.5 }, // the hanging lamp, no post
 };
 
 export function VillageScene({
@@ -658,6 +658,7 @@ export function VillageScene({
                         size={(FLAMES[key]?.size ?? 1.6) * piece.height}
                         power={FLAMES[key]?.power ?? 10}
                         color={FLAMES[key]?.color ?? "#ffe6a8"}
+                        dim={FLAMES[key]?.dim}
                       />
                       {reaction(key)[0] === "shine" && P.motion.on && (
                         <Sparkles count={24} scale={[piece.height * 1.4, piece.height * 1.6, piece.height * 1.4]} position={[0, piece.height * 0.7, 0]} size={6} speed={0.8} color="#ffe6a8" />
@@ -673,6 +674,7 @@ export function VillageScene({
                       size={FLAMES[key].size * piece.height}
                       power={FLAMES[key].power}
                       color={FLAMES[key].color}
+                      dim={FLAMES[key].dim}
                     />
                   )}
                       </>

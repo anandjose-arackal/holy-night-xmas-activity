@@ -286,14 +286,15 @@ export function Lantern({ p, forceOn, hanging }: { p: V3; forceOn?: boolean; han
         <B m={M.woodDark} p={[0, 1.55, 0]} s={[0.36, 0.06, 0.36]} />
         <B m={M.woodDark} p={[0, 2.0, 0]} s={[0.42, 0.08, 0.42]} />
         <mesh geometry={G.box} material={mat} position={[0, 1.78, 0]} scale={[0.28, 0.38, 0.28]} />
-        {(on || forceOn) && <Glow p={[0, 1.78, 0]} size={1.4} opacity={0.6} />}
+        {(on || forceOn) && <Glow p={[0, 1.78, 0]} size={1.4} opacity={0.3} />}
       </group>
     </Pick>
   );
 }
 
-/** Warm flickering light on a fire, candle or lantern model at night: a soft glow sprite plus a real light on nearby pieces. */
-export function NightFlame({ y, size, color = "#ffa850", power = 8 }: { y: number; size: number; color?: string; power?: number }) {
+/** Warm flickering light on a fire, candle or lantern model at night: a soft glow sprite plus a real light on nearby pieces.
+ *  `dim` scales the brightness (light and glows): 0.5 is half as bright. */
+export function NightFlame({ y, size, color = "#ffa850", power = 8, dim = 1 }: { y: number; size: number; color?: string; power?: number; dim?: number }) {
   const light = useRef<THREE.PointLight>(null);
   const glow = useRef<THREE.Sprite>(null);
   const spread = useThree((st) => (st.size.width < st.size.height ? 0.7 : 1)); // phones (tall painting): 30% tighter
@@ -301,18 +302,18 @@ export function NightFlame({ y, size, color = "#ffa850", power = 8 }: { y: numbe
     if (!motion.on) return;
     const t = clock.elapsedTime;
     const f = 1 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.06;
-    if (light.current) light.current.intensity = power * f;
+    if (light.current) light.current.intensity = power * dim * f;
     if (glow.current) glow.current.scale.setScalar(size * f);
   });
   return (
     <>
       <sprite ref={glow} position={[0, y, 0.05]} scale={size}>
-        <spriteMaterial map={glowTexture()} color={color} transparent opacity={0.85} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        <spriteMaterial map={glowTexture()} color={color} transparent opacity={0.85 * dim} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </sprite>
-      <pointLight ref={light} position={[0, y + 0.2, 0.4]} color={color} intensity={power} distance={size * 7 * spread} decay={1.2} />
+      <pointLight ref={light} position={[0, y + 0.2, 0.4]} color={color} intensity={power * dim} distance={size * 7 * spread} decay={1.2} />
       {/* Wide warm pool: the painting is not lit by 3D lights, so this sprite is what brightens the ground around the flame */}
       <sprite position={[0, y * 0.4, 0.02]} scale={size * 10 * spread}>
-        <spriteMaterial map={glowTexture()} color={color} transparent opacity={0.6} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        <spriteMaterial map={glowTexture()} color={color} transparent opacity={0.6 * dim} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </sprite>
     </>
   );

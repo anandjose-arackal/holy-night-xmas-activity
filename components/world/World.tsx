@@ -161,7 +161,7 @@ function NightLantern({ k, at }: { k: PaintingKey; at: Spot }) {
   return (
     <group position={position} scale={scale} rotation={[0.22, 0, 0]}>
       <P.Lantern p={[0, 0, 0]} forceOn />
-      <P.NightFlame y={1.78} size={1.8} power={14} color="#ffc870" />
+      <P.NightFlame y={1.78} size={1.8} power={14} color="#ffc870" dim={0.5} />
     </group>
   );
 }
