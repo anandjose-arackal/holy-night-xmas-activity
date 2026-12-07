@@ -127,7 +127,7 @@ export default function SignIn() {
             <label className={field}>
               <MailIcon className="shrink-0 text-ink-soft" />
               <span className="sr-only">{t.emailOrPhone}</span>
-              <input name="login" required autoComplete="username" placeholder={t.emailOrPhone} className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-ink-soft/70" />
+              <input name="login" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t.emailOrPhone} className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-ink-soft/70" />
             </label>
             <label className={field}>
               <LockIcon className="shrink-0 text-ink-soft" />
@@ -138,6 +138,10 @@ export default function SignIn() {
                 required
                 minLength={8}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                // Shown as text, a phone keyboard would autocorrect it and could swallow characters such as "@".
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder={t.password}
                 className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-ink-soft/70"
               />
