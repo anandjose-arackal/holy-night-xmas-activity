@@ -49,6 +49,21 @@ export default function Home() {
       localStorage.setItem(welcomeKey!, "1");
     } catch {}
   };
+  // Feast poster on 8 December (Kerala date), only here behind sign-in; once per browser session.
+  const [poster, setPoster] = useState(false);
+  useEffect(() => {
+    if (!ctx || now().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(5) !== "12-08") return;
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is only readable after mount
+      if (!sessionStorage.getItem("poster-12-08")) setPoster(true);
+    } catch {}
+  }, [ctx]);
+  const closePoster = () => {
+    setPoster(false);
+    try {
+      sessionStorage.setItem("poster-12-08", "1");
+    } catch {}
+  };
   useEffect(() => {
     if (ctx) loadProgress(ctx.child).then(setProg, () => {});
   }, [ctx]);
@@ -255,6 +270,17 @@ export default function Home() {
               {t.welcomeGo}
             </button>
           </section>
+        </div>
+      )}
+      {poster && (
+        <div role="dialog" aria-modal="true" aria-label="അമലോത്ഭവ മാതാവിന്റെ തിരുനാൾ" onClick={closePoster} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 animate-[rise_.5s_ease-out] motion-reduce:animate-none">
+          <div onClick={(e) => e.stopPropagation()} className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local poster */}
+            <img src={asset("/feast/immaculate.webp")} alt="അമലോത്ഭവ മാതാവിന്റെ തിരുനാൾ — ഡിസംബർ 8" width={768} height={1152} className="max-h-[85dvh] w-auto rounded-2xl shadow-2xl" />
+            <button type="button" autoFocus aria-label="Close" onClick={closePoster} className="absolute -top-3 -right-3 flex size-11 items-center justify-center rounded-full border-2 border-white bg-crimson text-2xl font-black text-white shadow-lg">
+              ×
+            </button>
+          </div>
         </div>
       )}
     </main>

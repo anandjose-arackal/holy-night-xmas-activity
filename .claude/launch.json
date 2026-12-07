@@ -19,6 +19,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["-e", "require('child_process').spawn('npx next dev -p 3006', { stdio: 'inherit', shell: true, env: { ...process.env, NEXT_PUBLIC_FAKE_DATE: '2026-12-06' } })"],
       "port": 3006
+    },
+    {
+      "name": "xmas-poster",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "require('child_process').spawn('npx next dev -p 3008', { stdio: 'inherit', shell: true, env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', NEXT_PUBLIC_FAKE_DATE: '2026-12-08' } })"],
+      "port": 3008
     }
   ]
 }

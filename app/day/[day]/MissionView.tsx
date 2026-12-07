@@ -10,6 +10,7 @@ import { useXpPop } from "@/components/XpPop";
 import { DAY_PRAYERS } from "@/content/prayers";
 import { TreasureArt } from "@/components/TreasureArt";
 import { missions, type Mission } from "@/content/missions";
+import { DAY_VIDEOS, instaEmbed } from "@/content/videos";
 import { QUIZ, type QuizQuote } from "@/content/quiz";
 import { VerseQuiz } from "@/components/VerseQuiz";
 import { ClampText } from "@/components/ClampText";
@@ -24,6 +25,7 @@ import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { play } from "@/lib/sound";
 import { parch, pill, redBtn, tag } from "@/lib/ui";
+import { site } from "@/lib/site";
 import { useChild } from "@/lib/useChild";
 import { PIECES, TREE_NAMES, rewardForDay } from "@/lib/village/layout";
 
@@ -92,6 +94,24 @@ export function MissionView({ mission }: { mission: Mission }) {
   // After the task: the treasure unlock, then the day's story, each as its own full-screen scene.
   const asked = useSearchParams().get("step"); // from the dashboard's activity links
   const [scene, setScene] = useState<"unlock" | "story" | null>(asked === "story" ? "story" : null);
+  // The day's Instagram video in the story scene: the story XP waits until the video's length has passed
+  // with the story open and the tab visible (content/videos.ts). Set after mount: the site comes from the hostname.
+  const [video, setVideo] = useState<{ src: string; sec: number } | null>(null);
+  const [videoLeft, setVideoLeft] = useState(0);
+  useEffect(() => {
+    const v = DAY_VIDEOS[mission.day];
+    const url = v && (site().diocese === "Thamarassery" ? v.thamarassery : v.kerala);
+    const src = url && instaEmbed(url);
+    setVideo(src ? { src, sec: v.sec } : null); // eslint-disable-line react-hooks/set-state-in-effect -- the hostname is known only in the browser
+  }, [mission.day]);
+  useEffect(() => {
+    if (scene !== "story" || !video) return;
+    setVideoLeft(video.sec); // eslint-disable-line react-hooks/set-state-in-effect -- the clock restarts each time the story opens
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") setVideoLeft((l) => Math.max(0, l - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [scene, video]);
   // The step shown; until chosen, the one the link named, else the first one not done.
   const [pick, setPick] = useState<number | null>(() => {
     const i = STEP_ORDER.indexOf(asked as Step);
@@ -501,6 +521,15 @@ export function MissionView({ mission }: { mission: Mission }) {
                 onError={(e) => (e.currentTarget.style.display = "none")}
               />
               <h2 className="text-center font-display text-3xl leading-tight font-black text-crimson-dark">{m.story.title}</h2>
+              {video && (
+                <iframe
+                  src={video.src}
+                  title={m.story.title}
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                  className="h-[640px] max-h-[80dvh] w-full rounded-2xl border-0 bg-white"
+                />
+              )}
               <Divider />
               <p className="text-lg leading-relaxed whitespace-pre-line">{m.story.body}</p>
             </article>
@@ -519,8 +548,17 @@ export function MissionView({ mission }: { mission: Mission }) {
                 )}
               </>
             ) : (
-              <button type="button" className={redBtn} disabled={!!busy} onClick={() => finish("story")}>
-                <CheckIcon width={24} height={24} strokeWidth={3} /> {t.storyDone} · +{XP.story} XP
+              <button type="button" className={redBtn} disabled={!!busy || (!!video && videoLeft > 0)} onClick={() => finish("story")}>
+                {video && videoLeft > 0 ? (
+                  <>
+                    <LockIcon width={22} height={22} strokeWidth={3} />{" "}
+                    {t.watchVideo.replace("{t}", `${Math.floor(videoLeft / 60)}:${String(videoLeft % 60).padStart(2, "0")}`)}
+                  </>
+                ) : (
+                  <>
+                    <CheckIcon width={24} height={24} strokeWidth={3} /> {t.storyDone} · +{XP.story} XP
+                  </>
+                )}
               </button>
             )}
             {error && <p role="alert" className="text-center font-semibold text-white">{t.error}</p>}

@@ -1,0 +1,23 @@
+// The day's video in the story step, posted on Instagram (one link per site). `sec` is its length:
+// the "story done" XP button unlocks once that much time has passed with the story open and the tab visible.
+// shortcut: Instagram embeds cannot tell the page when the video ends, so this is a timer, not proof of watching.
+// A day with no link for the site keeps the plain story.
+export type DayVideo = { sec: number; kerala?: string; thamarassery?: string };
+
+export const DAY_VIDEOS: Record<number, DayVideo> = {
+  1: { sec: 60 },
+  2: { sec: 73 },
+  3: { sec: 72 },
+  4: { sec: 79 },
+  5: { sec: 76 },
+  6: { sec: 74 },
+  7: { sec: 74 },
+  8: { sec: 87, kerala: "https://www.instagram.com/reel/DgqFtE1zYTb/", thamarassery: "https://www.instagram.com/reel/DgqFtE1zYTb/" },
+  9: { sec: 71 },
+};
+
+/** "https://www.instagram.com/reel/ABC/?igsh=..." -> "https://www.instagram.com/reel/ABC/embed/" (null if not a post link). */
+export function instaEmbed(url: string): string | null {
+  const m = url.match(/instagram\.com\/(?:[\w.]+\/)?(reel|reels|p|tv)\/([\w-]+)/);
+  return m ? `https://www.instagram.com/${m[1] === "reels" ? "reel" : m[1]}/${m[2]}/embed/` : null;
+}
