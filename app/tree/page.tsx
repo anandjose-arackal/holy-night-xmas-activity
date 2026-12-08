@@ -33,7 +33,7 @@ export default function TreePage() {
   useEffect(() => {
     if (child) loadProgress(child).then((p) => setReadDays(p.readDays), () => setFailed(true));
   }, [child]);
-  const { tree, earned, save, change, place, undo, canUndo, reloadEarned, persist } = useTreeEditor(child, readDays);
+  const { tree, earned, save, change, place, undo, canUndo, reloadEarned, addEarned, persist } = useTreeEditor(child, readDays);
 
   const [armed, setArmed] = useState<DecorKind | null>(null);
   const [selected, setSelected] = useState(-1);
@@ -79,7 +79,7 @@ export default function TreePage() {
     setBusy(true);
     try {
       await earnItem(child!.id, kind);
-      await reloadEarned().catch(() => {}); // shortcut: a failed reload leaves the new item unhangable until the page reloads
+      await reloadEarned().catch(() => addEarned(kind));
       setShop(false);
       setArmed(kind);
       setNote(t.shopEarned);
@@ -168,7 +168,10 @@ export default function TreePage() {
                 })}
               </ul>
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className={`${redBtn} min-h-11! flex-1 text-lg!`} onClick={() => setShop(true)}>
+                <button type="button" className={`${redBtn} min-h-11! flex-1 text-lg!`} onClick={() => {
+                    reloadEarned().catch(() => {}); // today may have rolled over at Kerala midnight
+                    setShop(true);
+                  }}>
                   🛍️ {t.shop}
                 </button>
                 {selected >= 0 && (

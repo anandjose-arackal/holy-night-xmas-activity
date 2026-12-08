@@ -14,7 +14,7 @@ child's village, a painting they arrange by dragging. On Christmas Day the Holy 
 | The 25-day plan: treasure and tree decoration per day; every piece's name, description, size, GLB and default spot; where pieces may stand | `lib/village/layout.ts` |
 | XP, streaks and bonus prices | `lib/game/xp.ts` (mirrored in `child_xp` / `buy_bonus` in migration 003) |
 | Treasure chest and leaderboard | `app/treasure/page.tsx`, `app/leaderboard/page.tsx` |
-| Tree rules: ornaments, branch anchors, saved-tree validation | `lib/tree.ts` (mirrored in `save_tree` in migration 002) |
+| Tree rules: ornaments, branch anchors, saved-tree validation | `lib/tree.ts` (mirrored in `save_tree` in migration 027, which also holds the shop key list) |
 | Date rules | `lib/game/unlock.ts` |
 | The village: painting backdrop, pieces placed on it, pan and zoom | `components/world/World.tsx` |
 | Placed pieces: GLB models, stand-ins, drag and turn | `components/world/VillageScene.tsx` |

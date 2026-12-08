@@ -152,6 +152,8 @@ export async function loadEarned(childId: string): Promise<Earned> {
   }
   const c = await getCampaign();
   const { data, error } = await supabase.from("tree_earned").select("kind, earned_on").eq("child_id", childId).eq("campaign_id", c.id);
+  // Client shipped before migration 027: no table yet. Safe, as the old save_tree rejects shop kinds, so no saved tree holds one.
+  if (error?.code === "PGRST205" || error?.code === "42P01") return { counts: {}, today: 0 };
   if (error) throw error;
   return tally(data.map((r) => ({ kind: r.kind, on: r.earned_on })), localDate(now(), c.tz));
 }

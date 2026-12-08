@@ -1,5 +1,5 @@
 // Christmas tree: which decorations unlock on which day, where they may hang, and what a saved tree looks like.
-// The day numbers here are mirrored in supabase/migrations/002_campaign_tree.sql (save_tree). Change both together.
+// The day numbers here are mirrored in save_tree in supabase/migrations/027_tree_shop.sql (which also lists the shop keys). Change both together.
 
 import { SHOP_ITEMS, isShopKind, type Counts } from "./treeShop.ts";
 
