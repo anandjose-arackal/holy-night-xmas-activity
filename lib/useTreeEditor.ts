@@ -18,13 +18,25 @@ export function useTreeEditor(child: Child | undefined, readDays: number[] | und
   useEffect(() => {
     if (!child || !readDays || loadedFor.current === child.id) return;
     loadedFor.current = child.id;
+    let ignore = false; // a stale load (child changed meanwhile) never lands
+    let done = false;
     // A failed load leaves the tree unset (nothing to save over), never an empty tree that would replace the saved one.
     Promise.all([loadTree(child.id), loadEarned(child.id)])
       .then(([saved, e]) => {
+        if (ignore) return;
         setTree(sanitize(saved, readDays, e.counts));
         setEarned(e);
       })
-      .catch(() => setSave("error"));
+      .catch(() => {
+        if (ignore) return;
+        loadedFor.current = null; // let a later re-run retry
+        setSave("error");
+      })
+      .finally(() => (done = true));
+    return () => {
+      ignore = true;
+      if (!done) loadedFor.current = null; // interrupted: the next run loads again
+    };
   }, [child, readDays]);
   const reloadEarned = useCallback(async () => {
     if (child) setEarned(await loadEarned(child.id));
