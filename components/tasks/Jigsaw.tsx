@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { jigsawOrder } from "@/lib/treeShop";
 import { play } from "@/lib/sound";
@@ -13,9 +13,10 @@ export function Jigsaw({ src, seed, onSolved }: { src: string; seed: number; onS
   const [sel, setSel] = useState<number | null>(null);
   const { burst, node } = useConfetti();
   const done = order.every((p, i) => p === i);
+  const solvedOnce = useRef(false); // two taps in one tick must not solve twice
 
   function tap(slot: number) {
-    if (done) return;
+    if (done || solvedOnce.current) return;
     if (sel === null) return setSel(slot);
     if (sel === slot) return setSel(null);
     const next = [...order];
@@ -23,6 +24,7 @@ export function Jigsaw({ src, seed, onSolved }: { src: string; seed: number; onS
     setOrder(next);
     setSel(null);
     if (next.every((p, i) => p === i)) {
+      solvedOnce.current = true;
       play("shine");
       burst();
       onSolved();

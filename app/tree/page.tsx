@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CloseIcon, HomeIcon, roundBtn } from "@/components/day";
 import { ShopTask } from "@/components/tasks/ShopTask";
 import { LoadingScreen } from "@/components/world/Loading";
@@ -40,6 +40,7 @@ export default function TreePage() {
   const [shop, setShop] = useState(false);
   const [task, setTask] = useState<{ kind: ShopKind; seed: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const earning = useRef(false); // one earn per task attempt, even if onDone fires twice
   const [note, setNote] = useState<string | null>(null);
 
   // Escape leaves a task (ShopTask itself has no key handling).
@@ -62,6 +63,7 @@ export default function TreePage() {
   if (!ctx || !child || !readDays || !tree) return <LoadingScreen stage="data" />;
   const { campaign } = ctx;
   const open = shopOpen(campaign);
+  const lockedDays = daysToChristmas(campaign) - OPENS_BEFORE_CHRISTMAS;
   const free = freeToHang(earned?.counts ?? {}, tree.items);
   // A shop item stays armed only while one is left to hang.
   const hanging = armed && (!isShopKind(armed) || (free[armed] ?? 0) > 0) ? armed : null;
@@ -71,6 +73,8 @@ export default function TreePage() {
   const shopKinds = SHOP_KINDS.filter((k) => (free[k] ?? 0) > 0);
 
   async function earn(kind: ShopKind) {
+    if (earning.current) return;
+    earning.current = true;
     setTask(null);
     setBusy(true);
     try {
@@ -87,8 +91,8 @@ export default function TreePage() {
   }
 
   return (
-    <main className="relative h-dvh overflow-hidden select-none">
-      <div className="absolute inset-0">
+    <main className="relative isolate h-dvh overflow-hidden select-none">
+      <div className="absolute inset-0 z-0">
         <TreeScene
           tree={tree}
           readDays={readDays}
@@ -129,7 +133,7 @@ export default function TreePage() {
 
         {!open ? (
           <p className={`${pill} pointer-events-auto mx-auto mb-[max(1rem,env(safe-area-inset-bottom))] text-base`}>
-            🔒 {t.shopLocked.replace("{n}", String(daysToChristmas(campaign) - OPENS_BEFORE_CHRISTMAS))}
+            🔒 {lockedDays === 1 ? t.shopLockedOne : t.shopLocked.replace("{n}", String(lockedDays))}
           </p>
         ) : (
           !shop && (
@@ -230,6 +234,7 @@ export default function TreePage() {
                   disabled={busy || !earned || left === 0}
                   onClick={() => {
                     setNote(null);
+                    earning.current = false;
                     setTask({ kind: k, seed: Date.now() });
                   }}
                 >

@@ -256,9 +256,11 @@ type Props = {
   onPick: () => void;
   onTap: (anchor: number) => void;
   onOrnamentDown: (anchor: number, e: PointerEvent) => void;
+  /** false: a drag on the branches does not turn the tree (the page has its own orbit controls). */
+  spinnable?: boolean;
 };
 
-export function ChristmasTree({ position, scale, state, days, christmas, night, editing, selected, preview, sparkles, onApi, onPick, onTap, onOrnamentDown }: Props) {
+export function ChristmasTree({ position, scale, state, days, christmas, night, editing, selected, preview, sparkles, onApi, onPick, onTap, onOrnamentDown, spinnable = true }: Props) {
   const root = useRef<THREE.Group>(null);
   const foliage = useRef<THREE.Group>(null);
   const topper = useRef<THREE.Group>(null);
@@ -373,7 +375,7 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
       )}
 
       <Pick onPick={editing ? undefined : onPick}>
-        <group ref={foliage} onClick={editing ? foliageClick : undefined} onPointerDown={editing ? spin : undefined}>
+        <group ref={foliage} onClick={editing ? foliageClick : undefined} onPointerDown={editing && spinnable ? spin : undefined}>
           {PIECES.tree.glb ? (
             <group>
               <Model url={PIECES.tree.glb} height={TREE_TOP} />

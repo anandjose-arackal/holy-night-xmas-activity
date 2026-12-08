@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { PRAYER_GAP_MS, PRAYER_TIMES } from "@/lib/treeShop";
 import { redBtn } from "@/lib/ui";
@@ -17,8 +17,14 @@ export function PrayerCount({ text, onDone }: { text: string[]; onDone: () => vo
     return () => clearTimeout(id);
   }, [wait]);
 
+  // Refs, not state: two taps in one tick (before a re-render) must still count once and finish once.
+  const count = useRef(0);
+  const last = useRef(-Infinity);
   function amen() {
-    const next = n + 1;
+    const at = performance.now();
+    if (count.current >= PRAYER_TIMES || at - last.current < PRAYER_GAP_MS) return;
+    last.current = at;
+    const next = ++count.current;
     setN(next);
     if (next >= PRAYER_TIMES) return onDone();
     setWait(Math.ceil(PRAYER_GAP_MS / 1000));

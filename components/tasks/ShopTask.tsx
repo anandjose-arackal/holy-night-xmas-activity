@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { missions, type Lang } from "@/content/missions";
@@ -40,16 +40,19 @@ export function ShopTask({ task, seed, lang, onDone, onCancel }: { task: TaskKin
     return { scramble, quizzes, picture: PICTURES[seed % PICTURES.length], prayer: PRAYERS[PRAYER_KEYS[seed % PRAYER_KEYS.length]].text[lang] };
   }, [seed, lang]);
 
+  // onDone at most once, even for two taps in one tick (a ref, so it holds before the re-render).
+  const doneOnce = useRef(false);
+  const finish = () => {
+    if (doneOnce.current) return;
+    doneOnce.current = true;
+    onDone();
+  };
+
   const lastQ = qi >= content.quizzes.length - 1;
   const q = content.quizzes[qi];
-  const doneBtn = (go: () => void, label: string) => (
-    <button type="button" onClick={go} className={`${redBtn} self-center`}>
-      {label}
-    </button>
-  );
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t.shop} className="fixed inset-0 z-[70] overflow-y-auto bg-[#2a1208]/80 p-3">
+    <div role="dialog" aria-modal="true" aria-label={t.shop} className="fixed inset-0 z-[70] overflow-y-auto bg-[#2a1208]/80 p-3 text-ink">
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 rounded-[1.75rem] border-[3px] border-rim bg-parchment p-3">
         <button type="button" aria-label={t.close} onClick={onCancel} className={`${roundBtn} self-end`}>
           ✕
@@ -57,7 +60,7 @@ export function ShopTask({ task, seed, lang, onDone, onCancel }: { task: TaskKin
         {task === "scramble" && content.scramble && (
           <>
             <VerseScramble game={content.scramble.game} quoteRef={content.scramble.ref} solved={solved} onSolved={() => setSolved(true)} />
-            {solved && doneBtn(onDone, t.newsGo)}
+            {solved && <DoneBtn onClick={finish}>{t.newsGo}</DoneBtn>}
           </>
         )}
         {task === "quiz" && q && (
@@ -66,25 +69,35 @@ export function ShopTask({ task, seed, lang, onDone, onCancel }: { task: TaskKin
               {qi + 1} / {content.quizzes.length}
             </p>
             <VerseQuiz key={qi} quiz={q.quiz} quoteRef={q.ref} solved={solved} onSolved={() => setSolved(true)} />
-            {solved &&
-              doneBtn(
-                () => {
-                  if (lastQ) return onDone();
+            {solved && (
+              <DoneBtn
+                onClick={() => {
+                  if (lastQ) return finish();
                   setQi(qi + 1);
                   setSolved(false);
-                },
-                lastQ ? t.newsGo : t.next,
-              )}
+                }}
+              >
+                {lastQ ? t.newsGo : t.next}
+              </DoneBtn>
+            )}
           </>
         )}
         {task === "jigsaw" && (
           <>
             <Jigsaw src={asset(`/treasures/${content.picture}.webp`)} seed={seed} onSolved={() => setSolved(true)} />
-            {solved && doneBtn(onDone, t.newsGo)}
+            {solved && <DoneBtn onClick={finish}>{t.newsGo}</DoneBtn>}
           </>
         )}
-        {task === "prayer" && <PrayerCount text={content.prayer} onDone={onDone} />}
+        {task === "prayer" && <PrayerCount text={content.prayer} onDone={finish} />}
       </div>
     </div>
+  );
+}
+
+function DoneBtn({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`${redBtn} self-center`}>
+      {children}
+    </button>
   );
 }
