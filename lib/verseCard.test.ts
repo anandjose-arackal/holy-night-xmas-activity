@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fitText } from "./verseCard.ts";
+import { fitText, splitLead } from "./verseCard.ts";
 
 const measure = (s: string, size: number) => s.length * size * 0.5; // fake: each character is half the font size wide
 
@@ -28,4 +28,17 @@ test("a single word wider than the box shrinks the text too", () => {
 test("stops at the minimum size even when it cannot fit", () => {
   const f = fitText("word ".repeat(500), 300, 100, measure);
   assert.equal(f.size, 36);
+});
+
+test("splitLead takes a short first sentence as the lead", () => {
+  assert.deepEqual(splitLead("ശ്രദ്ധാപൂര്‍വം ഉണര്‍ന്നിരിക്കുവിന്‍. സമയം എപ്പോഴാണെന്നു നിങ്ങള്‍ക്കറിവില്ലല്ലോ. വീടുവിട്ടു"), [
+    "ശ്രദ്ധാപൂര്‍വം ഉണര്‍ന്നിരിക്കുവിന്‍.",
+    "സമയം എപ്പോഴാണെന്നു നിങ്ങള്‍ക്കറിവില്ലല്ലോ. വീടുവിട്ടു",
+  ]);
+  assert.deepEqual(splitLead("Go. Now."), ["", "Go. Now."]); // too little left for the body
+  assert.deepEqual(splitLead("One sentence with no break at all"), ["", "One sentence with no break at all"]);
+  assert.deepEqual(splitLead("Jesus said: Keep watch and be ready, because you do not know when I will come back home. Be ready."), [
+    "",
+    "Jesus said: Keep watch and be ready, because you do not know when I will come back home. Be ready.",
+  ]); // first sentence longer than 12 words
 });

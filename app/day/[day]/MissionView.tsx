@@ -16,7 +16,7 @@ import { VerseQuiz } from "@/components/VerseQuiz";
 import { ClampText } from "@/components/ClampText";
 import { makeQuiz } from "@/lib/quiz";
 import { completeMission, completePrayer, completeStep, type FullProgress, loadProgress } from "@/lib/data";
-import { dayLabel, isOpen } from "@/lib/game/unlock";
+import { dayLabel, isMissed, isOpen } from "@/lib/game/unlock";
 import { MASS_HOME, XP, type Step } from "@/lib/game/xp";
 import { prayXp } from "@/lib/voice/accumulator";
 import { parseRef, readChapter } from "@/lib/bible";
@@ -192,7 +192,7 @@ export function MissionView({ mission }: { mission: Mission }) {
           {back}
           <section className={`${parch} mt-auto mb-auto flex flex-col items-center gap-3 p-8 text-center`}>
             <LockIcon width={40} height={40} className="text-crimson-dark" />
-            <p className="font-display text-xl font-black text-crimson-dark">{t.locked}</p>
+            <p className="font-display text-xl font-black text-crimson-dark">{isMissed(day, campaign) ? t.missed : t.locked}</p>
           </section>
         </div>
       </main>

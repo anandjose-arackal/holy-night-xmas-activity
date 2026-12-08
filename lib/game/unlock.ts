@@ -43,9 +43,18 @@ const elapsed = (c: Campaign, d: Date, from: string) => dayNumber(localDate(d, c
 export const todayDay = (c: Campaign = DEFAULT_CAMPAIGN, d: Date = now()) =>
   Math.max(0, Math.min(elapsed(c, d, c.start) + 1, DAYS));
 
-/** Past days stay open so children can catch up; future days are locked. */
-export const isOpen = (day: number, c: Campaign = DEFAULT_CAMPAIGN, d: Date = now()) =>
-  day >= 1 && day <= todayDay(c, d);
+/** Catch-up closes this many days before Christmas (20 December): from then on only today's day is open. Mirrored in SQL 026. */
+export const CATCH_UP_CLOSES = 5;
+export const catchUpOpen = (c: Campaign = DEFAULT_CAMPAIGN, d: Date = now()) => elapsed(c, d, c.christmas) < -CATCH_UP_CLOSES;
+
+/** Past days stay open so children can catch up, until catch-up closes; future days are locked. */
+export const isOpen = (day: number, c: Campaign = DEFAULT_CAMPAIGN, d: Date = now()) => {
+  const today = todayDay(c, d);
+  return day >= 1 && day <= today && (day === today || catchUpOpen(c, d));
+};
+
+/** A past day that can no longer be done because catch-up has closed. */
+export const isMissed = (day: number, c: Campaign = DEFAULT_CAMPAIGN, d: Date = now()) => day >= 1 && day < todayDay(c, d) && !isOpen(day, c, d);
 
 /** The date (YYYY-MM-DD) a progression day opens. */
 export const openDate = (day: number, c: Campaign = DEFAULT_CAMPAIGN) =>

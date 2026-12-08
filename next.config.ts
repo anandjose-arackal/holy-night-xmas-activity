@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || ".next", // a second dev server (preview) needs its own folder: next dev locks .next
   /* config options here */
   allowedDevOrigins: ["192.168.1.137", "192.168.0.176"], // phone testing on the LAN
   devIndicators: false, // the dev badge covered bottom-left buttons; errors still show

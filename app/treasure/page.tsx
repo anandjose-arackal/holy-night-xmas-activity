@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackIcon, CheckIcon, VillageIcon, Divider, Ribbon, TabBar, XpPill, roundBtn } from "@/components/day";
+import { Certificate } from "@/components/Certificate";
 import { BadgeTile, useConfetti } from "@/components/Game";
 import { badgeStatus } from "@/lib/game/badges";
 import { TreasureArt } from "@/components/TreasureArt";
 import { play } from "@/lib/sound";
 import { buyBonus, type FullProgress, loadProgress } from "@/lib/data";
-import { DAYS, TRIAL_DAYS, dayLabel, isChristmas, todayDay } from "@/lib/game/unlock";
+import { DAYS, TRIAL_DAYS, dayLabel, isChristmas, isChristmasEve, todayDay } from "@/lib/game/unlock";
 import { PRICES, balance, canBuy, massGifts } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
@@ -24,6 +25,7 @@ export default function Treasure() {
   const [picked, setPicked] = useState<PieceKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [cert, setCert] = useState(false);
   const confetti = useConfetti();
   useEffect(() => {
     if (ctx) loadProgress(ctx.child).then(setProg, () => setError(true));
@@ -138,6 +140,12 @@ export default function Treasure() {
             ))}
           </ul>
         </section>
+        {isChristmasEve(campaign) && (
+          <button type="button" className={redBtn} onClick={() => setCert(true)}>
+            📜 {t.certButton}
+          </button>
+        )}
+        {cert && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
 
         {selPiece && sel && (
           <section className={`${parch} sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 p-4`} aria-live="polite">

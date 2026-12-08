@@ -65,21 +65,11 @@ function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, s: number)
   ctx.restore();
 }
 
-/**
- * `bg` is the Bethlehem art for the golden and moonlit themes (null while it loads or for the plain ones).
- * `badge` is the countdown ("ക്രിസ്മസിന് ഇനി 12 ദിവസം") drawn as a ribbon on the panel's top edge; omitted after Christmas.
- */
-export function drawVerseCard(
-  ctx: CanvasRenderingContext2D,
-  o: { verse: string; ref: string; theme: CardTheme; font: string; bg: HTMLImageElement | null; badge?: string },
-) {
-  const { theme } = o;
-  ctx.clearRect(0, 0, CARD_W, CARD_H);
-
-  // Background
-  if (o.bg && (theme === "golden" || theme === "moonlit")) {
-    const s = Math.max(CARD_W / o.bg.width, CARD_H / o.bg.height);
-    ctx.drawImage(o.bg, (CARD_W - o.bg.width * s) / 2, (CARD_H - o.bg.height * s) / 2, o.bg.width * s, o.bg.height * s);
+/** Bethlehem art with a warm or night tint, or a plain gradient while it loads and for the plain themes. */
+function background(ctx: CanvasRenderingContext2D, theme: CardTheme, bg: HTMLImageElement | null) {
+  if (bg && (theme === "golden" || theme === "moonlit")) {
+    const s = Math.max(CARD_W / bg.width, CARD_H / bg.height);
+    ctx.drawImage(bg, (CARD_W - bg.width * s) / 2, (CARD_H - bg.height * s) / 2, bg.width * s, bg.height * s);
     const tint = ctx.createLinearGradient(0, 0, 0, CARD_H);
     if (theme === "golden") {
       tint.addColorStop(0, "rgba(255,196,90,0.35)");
@@ -91,117 +81,308 @@ export function drawVerseCard(
     ctx.fillStyle = tint;
   } else {
     const g = ctx.createLinearGradient(0, 0, 0, CARD_H);
-    const [a, b] = theme === "moonlit" ? ["#1b2350", "#3b2a4a"] : theme === "golden" ? ["#f6c96a", "#c77a2a"] : theme === "parchment" ? ["#fcf1d8", "#ecd5a2"] : ["#fbf6ea", "#f6eedb"];
+    const [a, b] = theme === "moonlit" ? ["#1b2350", "#3b2a4a"] : theme === "golden" ? ["#f6c96a", "#c77a2a"] : theme === "parchment" ? ["#f3dfb3", "#d6b273"] : ["#ffffff", "#f3f0e9"];
     g.addColorStop(0, a);
     g.addColorStop(1, b);
     ctx.fillStyle = g;
   }
   ctx.fillRect(0, 0, CARD_W, CARD_H);
+}
 
-  // Ivory panel with a gold frame (Minimal Cream: no panel, a thin gold rule instead)
-  const px = 90, py = 300, pw = CARD_W - 180, ph = 1260;
-  star(ctx, CARD_W / 2, 150, 70);
-  if (theme !== "cream") {
-    ctx.save();
-    ctx.shadowColor = "rgba(40,20,0,0.35)";
-    ctx.shadowBlur = 40;
-    ctx.shadowOffsetY = 12;
-    roundRect(ctx, px, py, pw, ph, 56);
-    const panel = ctx.createLinearGradient(0, py, 0, py + ph);
-    panel.addColorStop(0, "#fffaf0");
-    panel.addColorStop(1, theme === "parchment" ? "#f1dcae" : "#f7ead0");
-    ctx.fillStyle = panel;
-    ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = 12;
-    ctx.strokeStyle = GOLD;
-    roundRect(ctx, px, py, pw, ph, 56);
-    ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(201,150,46,0.6)";
-    roundRect(ctx, px + 22, py + 22, pw - 44, ph - 44, 40);
-    ctx.stroke();
-    for (const [x, y] of [[px + 22, py + 22], [px + pw - 22, py + 22], [px + 22, py + ph - 22], [px + pw - 22, py + ph - 22]]) diamond(ctx, x, y, 22);
-  }
-
-  // A large, faint opening quote mark behind the verse
+/** Ivory panel with a shadow, a thick gold frame, a thin inner rule and gold diamonds in the corners. */
+function framedPanel(ctx: CanvasRenderingContext2D, px: number, py: number, pw: number, ph: number, bottom: string) {
   ctx.save();
-  ctx.globalAlpha = 0.22;
-  ctx.fillStyle = GOLD;
-  ctx.font = `900 320px Georgia, serif`;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
-  ctx.fillText("“", px + 50, py + 30);
+  ctx.shadowColor = "rgba(40,20,0,0.35)";
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 12;
+  roundRect(ctx, px, py, pw, ph, 56);
+  const panel = ctx.createLinearGradient(0, py, 0, py + ph);
+  panel.addColorStop(0, "#fffaf0");
+  panel.addColorStop(1, bottom);
+  ctx.fillStyle = panel;
+  ctx.fill();
   ctx.restore();
+  ctx.lineWidth = 12;
+  ctx.strokeStyle = GOLD;
+  roundRect(ctx, px, py, pw, ph, 56);
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(201,150,46,0.6)";
+  roundRect(ctx, px + 22, py + 22, pw - 44, ph - 44, 40);
+  ctx.stroke();
+  for (const [x, y] of [[px + 22, py + 22], [px + pw - 22, py + 22], [px + 22, py + ph - 22], [px + pw - 22, py + ph - 22]]) diamond(ctx, x, y, 22);
+}
 
-  // Verse, centred in the panel
-  ctx.fillStyle = BURGUNDY;
+/** Ruby ribbon with gold trim and white text, centred across the card at `y` (its top edge). */
+function ribbon(ctx: CanvasRenderingContext2D, text: string, font: string, y: number, maxW: number) {
+  ctx.font = `700 50px ${font}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const boxTop = py + 90, boxH = ph - 230 - 50 - 90; // between the frame's top and the gold rule above the reference
-  // "condensed": the 80% width the site gives Malayalam (Anek has a width axis); the canvas ignores CSS font-stretch.
-  const verseFont = (size: number) => `condensed 700 ${size}px ${o.font}`;
-  const fit = fitText(o.verse, pw - 120, boxH, (s, size) => {
-    ctx.font = verseFont(size);
-    return ctx.measureText(s).width;
-  });
-  ctx.font = verseFont(fit.size);
-  const step = fit.size * fit.lh;
-  const top = boxTop + (boxH - fit.lines.length * step) / 2 + step / 2;
-  fit.lines.forEach((l, i) => ctx.fillText(l, CARD_W / 2, top + i * step));
-
-  // Gold rule with a diamond, then the reference in a ruby pill
-  const ry = py + ph - 230;
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(CARD_W / 2 - 220, ry);
-  ctx.lineTo(CARD_W / 2 - 24, ry);
-  ctx.moveTo(CARD_W / 2 + 24, ry);
-  ctx.lineTo(CARD_W / 2 + 220, ry);
-  ctx.stroke();
-  ctx.fillStyle = GOLD;
+  const bw = Math.min(maxW, ctx.measureText(text).width + 140);
+  const bx = (CARD_W - bw) / 2, by = y;
+  const rib = ctx.createLinearGradient(0, by, 0, by + 104);
+  rib.addColorStop(0, "#d8333a");
+  rib.addColorStop(1, "#7e1418");
   ctx.save();
-  ctx.translate(CARD_W / 2, ry);
+  ctx.shadowColor = "rgba(60,10,10,0.4)";
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = rib;
+  roundRect(ctx, bx, by, bw, 104, 52);
+  ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#f5c542";
+  roundRect(ctx, bx, by, bw, 104, 52);
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(text, CARD_W / 2, by + 56, bw - 60);
+}
+
+/**
+ * Splits off a short opening sentence (2–12 words, ending in . ! ? or ;) to set large as the poster's lead line.
+ * Returns ["", text] when there is none, or when too little would be left for the body.
+ */
+export function splitLead(text: string): [string, string] {
+  const m = text.trim().match(/^([^]+?[.!?;])\s+([^]+)$/);
+  if (!m) return ["", text.trim()];
+  const words = (s: string) => s.split(/\s+/).length;
+  const [, lead, rest] = m;
+  return words(lead) >= 2 && words(lead) <= 12 && words(rest) >= 4 ? [lead, rest] : ["", text.trim()];
+}
+
+/** Colours per style: verse text, lead line and reference, ornaments. */
+const INK: Record<CardTheme, { text: string; lead: string; orn: string }> = {
+  golden: { text: "#ffffff", lead: "#ffd36b", orn: "#f5c542" },
+  moonlit: { text: "#ffffff", lead: "#ffd36b", orn: "#e8b440" },
+  parchment: { text: "#24130a", lead: BURGUNDY, orn: GOLD },
+  cream: { text: "#111", lead: "#111", orn: "#c8102e" },
+};
+
+let grainTile: HTMLCanvasElement | null = null;
+/** Faint paper grain over the whole card. */
+function grain(ctx: CanvasRenderingContext2D, alpha: number) {
+  if (!grainTile) {
+    grainTile = document.createElement("canvas");
+    grainTile.width = grainTile.height = 160;
+    const g = grainTile.getContext("2d")!;
+    const img = g.createImageData(160, 160);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = Math.random() * 255;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 40;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = ctx.createPattern(grainTile, "repeat")!;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.restore();
+}
+
+/** Hand-drawn style swash: two mirrored curls from a small diamond at (x, y). */
+function swash(ctx: CanvasRenderingContext2D, x: number, y: number, color: string) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(x + s * 26, y);
+    ctx.bezierCurveTo(x + s * 110, y - 34, x + s * 170, y + 34, x + s * 250, y);
+    ctx.bezierCurveTo(x + s * 280, y - 16, x + s * 262, y - 34, x + s * 246, y - 22);
+    ctx.stroke();
+  }
+  ctx.translate(x, y);
   ctx.rotate(Math.PI / 4);
-  ctx.fillRect(-12, -12, 24, 24);
+  ctx.fillStyle = color;
+  ctx.fillRect(-10, -10, 20, 20);
+  ctx.restore();
+}
+
+/**
+ * The share-a-verse poster. `font` sets the verse body, `display` the lead line, `refFont` the reference (default `display`); the countdown uses `display`.
+ * `bg` is the Bethlehem art for the golden and moonlit styles (null while it loads or for the plain ones).
+ * `badge` is the countdown ("ക്രിസ്മസിന് ഇനി 12 ദിവസം"), set small at the top; omitted after Christmas.
+ */
+export function drawVerseCard(
+  ctx: CanvasRenderingContext2D,
+  o: { verse: string; ref: string; theme: CardTheme; font: string; display?: string; refFont?: string; bg: HTMLImageElement | null; badge?: string },
+) {
+  const { theme } = o;
+  const ink = INK[theme];
+  const display = o.display ?? o.font;
+  const art = theme === "golden" || theme === "moonlit";
+  ctx.clearRect(0, 0, CARD_W, CARD_H);
+  background(ctx, theme, o.bg);
+  if (art) {
+    // Darken behind the text so it reads over the art, lighter at the top where the star sits
+    const scrim = ctx.createLinearGradient(0, 0, 0, CARD_H);
+    const c = theme === "golden" ? "40,16,0" : "8,10,35";
+    scrim.addColorStop(0, `rgba(${c},0.15)`);
+    scrim.addColorStop(0.22, `rgba(${c},0.72)`);
+    scrim.addColorStop(1, `rgba(${c},0.88)`);
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+  } else {
+    grain(ctx, theme === "parchment" ? 1 : 0.5);
+  }
+  if (theme === "parchment") {
+    // Burnt edges, then a thin double rule
+    const v = ctx.createRadialGradient(CARD_W / 2, CARD_H / 2, CARD_H * 0.3, CARD_W / 2, CARD_H / 2, CARD_H * 0.75);
+    v.addColorStop(0, "rgba(90,50,10,0)");
+    v.addColorStop(1, "rgba(90,50,10,0.45)");
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    // Thin double rule inset from the edge, like a printed page
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(56, 56, CARD_W - 112, CARD_H - 112);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(72, 72, CARD_W - 144, CARD_H - 144);
+  }
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const shadow = (on: boolean) => {
+    ctx.shadowColor = on && art ? "rgba(0,0,0,0.85)" : "transparent";
+    ctx.shadowBlur = on && art ? 10 : 0;
+    ctx.shadowOffsetY = on && art ? 3 : 0;
+  };
+
+  star(ctx, CARD_W / 2, 190, 46);
+
+  // Countdown, small, between two short rules
+  if (o.badge) {
+    shadow(true);
+    ctx.font = `46px ${display}`;
+    ctx.fillStyle = ink.orn;
+    const bw = Math.min(CARD_W - 360, ctx.measureText(o.badge).width);
+    ctx.fillText(o.badge, CARD_W / 2, 312, CARD_W - 360);
+    shadow(false);
+    ctx.fillRect(CARD_W / 2 - bw / 2 - 90, 310, 60, 3);
+    ctx.fillRect(CARD_W / 2 + bw / 2 + 30, 310, 60, 3);
+  }
+
+  // Lead line large in the display face, the rest in the body face; the block is centred in the box
+  const W = CARD_W - 220, boxTop = 470, boxH = 1080;
+  const measure = (face: (n: number) => string) => (s: string, n: number) => ((ctx.font = face(n)), ctx.measureText(s).width);
+  const leadFace = (n: number) => `${n}px ${display}`;
+  const bodyFace = (n: number) => `${n}px ${o.font}`;
+  const [lead, body] = splitLead(o.verse);
+  const lf = lead ? fitText(lead, W, boxH * 0.38, measure(leadFace), 118, 64, 1.22) : null;
+  const leadH = lf ? lf.lines.length * lf.size * lf.lh + 40 : 0;
+  const bf = fitText(body, W, boxH - leadH, measure(bodyFace), lead ? 66 : 84, 32, 1.5);
+  const bodyH = bf.lines.length * bf.size * bf.lh;
+  let y = boxTop + (boxH - leadH - bodyH) / 2;
+
+  // A big quote mark just above the text
+  ctx.save();
+  ctx.globalAlpha = art ? 0.85 : 0.9;
+  ctx.fillStyle = ink.orn;
+  ctx.font = `200px Georgia, serif`;
+  ctx.fillText("“", CARD_W / 2, y - 40);
   ctx.restore();
 
-  ctx.font = `700 52px ${o.font}`;
-  const rw = Math.min(pw - 120, ctx.measureText(o.ref).width + 120);
-  const pill = ctx.createLinearGradient(0, ry + 60, 0, ry + 160);
+  shadow(true);
+  if (lf) {
+    ctx.font = leadFace(lf.size);
+    ctx.fillStyle = ink.lead;
+    lf.lines.forEach((l) => {
+      ctx.fillText(l, CARD_W / 2, y + (lf.size * lf.lh) / 2);
+      y += lf.size * lf.lh;
+    });
+    y += 40;
+  }
+  ctx.font = bodyFace(bf.size);
+  ctx.fillStyle = ink.text;
+  bf.lines.forEach((l) => {
+    ctx.fillText(l, CARD_W / 2, y + (bf.size * bf.lh) / 2);
+    y += bf.size * bf.lh;
+  });
+  shadow(false);
+
+  // Swash, then the reference in the display face
+  swash(ctx, CARD_W / 2, y + 70, ink.orn);
+  shadow(true);
+  line(ctx, o.ref, y + 160, (n) => `${n}px ${o.refFont ?? display}`, 62, W, ink.lead);
+  shadow(false);
+}
+
+/** Fills each line centred at `y`, shrinking the font until the line fits `maxW`. */
+function line(ctx: CanvasRenderingContext2D, text: string, y: number, font: (size: number) => string, size: number, maxW: number, color: string) {
+  ctx.font = font(size);
+  while (size > 24 && ctx.measureText(text).width > maxW) ctx.font = font((size -= 2));
+  ctx.fillStyle = color;
+  ctx.fillText(text, CARD_W / 2, y);
+}
+
+/**
+ * The end-of-Advent certificate (1080×1920, the same size as the verse picture). All text comes in already translated:
+ * `ribbon` on the frame's top edge, then `intro`, the child's `name`, `parish`, `journey`, one line of `stats`,
+ * the won badges' `icons` in rows of seven, and `footer`.
+ */
+export function drawCertificate(
+  ctx: CanvasRenderingContext2D,
+  o: { ribbon: string; intro: string; name: string; parish?: string; journey: string; stats: string; icons: string[]; footer: string; font: string; bg: HTMLImageElement | null },
+) {
+  ctx.clearRect(0, 0, CARD_W, CARD_H);
+  background(ctx, "moonlit", o.bg);
+  star(ctx, CARD_W / 2, 150, 70);
+  const px = 90, py = 300, pw = CARD_W - 180, ph = 1440;
+  framedPanel(ctx, px, py, pw, ph, "#f7ead0");
+  ribbon(ctx, o.ribbon, o.font, py - 52, pw - 40);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const f = (w: number) => (size: number) => `${w} ${size}px ${o.font}`;
+  const maxW = pw - 140;
+  let y = py + 170;
+  line(ctx, o.intro, y, f(600), 46, maxW, "#7a5a2a");
+  y += 150;
+  line(ctx, o.name, y, f(900), 110, maxW, BURGUNDY);
+  if (o.parish) line(ctx, o.parish, (y += 110), f(700), 48, maxW, "#7a5a2a");
+
+  // The journey sentence, wrapped
+  const fit = fitText(o.journey, maxW, 260, (s, size) => ((ctx.font = f(700)(size)), ctx.measureText(s).width), 56, 36, 1.45);
+  ctx.font = f(700)(fit.size);
+  ctx.fillStyle = BURGUNDY;
+  y += 130;
+  fit.lines.forEach((l, i) => ctx.fillText(l, CARD_W / 2, y + i * fit.size * fit.lh));
+  y += fit.lines.length * fit.size * fit.lh + 60;
+
+  // Days and village level in a ruby pill
+  ctx.font = f(800)(54);
+  const sw = Math.min(maxW, ctx.measureText(o.stats).width + 120);
+  const pill = ctx.createLinearGradient(0, y - 55, 0, y + 55);
   pill.addColorStop(0, "#c62a32");
   pill.addColorStop(1, "#7e1418");
   ctx.fillStyle = pill;
-  roundRect(ctx, (CARD_W - rw) / 2, ry + 60, rw, 100, 50);
+  roundRect(ctx, (CARD_W - sw) / 2, y - 55, sw, 110, 55);
   ctx.fill();
   ctx.lineWidth = 5;
   ctx.strokeStyle = "#f5c542";
   ctx.stroke();
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(o.ref, CARD_W / 2, ry + 112, rw - 60);
+  ctx.fillText(o.stats, CARD_W / 2, y + 4, sw - 60);
+  y += 150;
 
-  // Countdown ribbon across the panel's top edge
-  if (o.badge) {
-    ctx.font = `700 50px ${o.font}`;
-    const bw = Math.min(pw - 40, ctx.measureText(o.badge).width + 140);
-    const bx = (CARD_W - bw) / 2, by = py - 52;
-    const rib = ctx.createLinearGradient(0, by, 0, by + 104);
-    rib.addColorStop(0, "#d8333a");
-    rib.addColorStop(1, "#7e1418");
-    ctx.save();
-    ctx.shadowColor = "rgba(60,10,10,0.4)";
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 6;
-    ctx.fillStyle = rib;
-    roundRect(ctx, bx, by, bw, 104, 52);
-    ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = "#f5c542";
-    roundRect(ctx, bx, by, bw, 104, 52);
-    ctx.stroke();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(o.badge, CARD_W / 2, by + 56, bw - 60);
+  // Won badges, seven to a row (14 badges fit in two)
+  ctx.font = `80px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  for (let r = 0; r * 7 < o.icons.length; r++) {
+    const row = o.icons.slice(r * 7, r * 7 + 7);
+    row.forEach((icon, i) => ctx.fillText(icon, CARD_W / 2 + (i - (row.length - 1) / 2) * 112, y + r * 112));
   }
+
+  // Gold rule, then the footer at the bottom of the frame
+  const fy = py + ph - 130;
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(CARD_W / 2 - 220, fy - 60);
+  ctx.lineTo(CARD_W / 2 + 220, fy - 60);
+  ctx.stroke();
+  diamond(ctx, CARD_W / 2, fy - 60, 24);
+  line(ctx, o.footer, fy + 10, f(800), 52, maxW, BURGUNDY);
 }

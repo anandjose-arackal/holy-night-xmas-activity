@@ -3,12 +3,13 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Certificate } from "@/components/Certificate";
 import { LevelBadge, LevelUp, NewBadges, useConfetti } from "@/components/Game";
 import { LangToggle } from "@/components/LangToggle";
 import { TreasureArt } from "@/components/TreasureArt";
 import { LoadingScreen } from "@/components/world/Loading";
 import { OrnamentIcon } from "@/components/world/OrnamentIcon";
-import type { Pickable, Quality, View, WorldApi } from "@/components/world/World";
+import type { Pickable, View, WorldApi } from "@/components/world/World";
 import { missions } from "@/content/missions";
 import { type FullProgress, loadProgress, loadTree, saveTree, saveVillage, setChildLang, upgradePiece } from "@/lib/data";
 import { REAL_DAYS, TRIAL_DAYS, dayLabel, isChristmas, isChristmasEve, isTrial, openDate, todayDay } from "@/lib/game/unlock";
@@ -26,8 +27,9 @@ import {
   type OrnamentKind,
   type TreeState,
 } from "@/lib/tree";
+import { shareBlob } from "@/lib/shareImage";
 import { pill, redBtn } from "@/lib/ui";
-import { CloseIcon, HomeIcon, PencilIcon, SpeakerIcon, XpPill, roundBtn } from "@/components/day";
+import { CloseIcon, HomeIcon, PencilIcon, ShareIcon, SpeakerIcon, XpPill, roundBtn } from "@/components/day";
 import { play, setMuted, useMuted } from "@/lib/sound";
 import { useChild } from "@/lib/useChild";
 import {
@@ -46,7 +48,7 @@ import {
 
 const World = dynamic(() => import("@/components/world/World"), { ssr: false });
 
-type Panel = { t: "stable" | "star" | "menu" } | { t: "reward"; day: number } | { t: "piece"; key: PieceKey };
+type Panel = { t: "stable" | "star" } | { t: "reward"; day: number } | { t: "piece"; key: PieceKey };
 
 // On Christmas the Holy Family stands in the stable for everyone, placed or not.
 const HOLY: PieceKey[] = ["manger", "mary", "joseph", "baby"];
@@ -98,12 +100,6 @@ export default function Play() {
     if (fresh || placeKey) setTimeout(confetti.burst, 900);
   }, [fresh, placeKey, confetti.burst]);
   const [reducedMotion] = useState(() => browser && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [quality, setQuality] = useState<Quality>(() => {
-    if (!browser) return "balanced";
-    const saved = localStorage.getItem("quality");
-    if (saved === "low" || saved === "balanced" || saved === "high") return saved;
-    return (navigator.hardwareConcurrency ?? 8) <= 4 ? "low" : "balanced";
-  });
 
   // ----- Christmas tree -----
   const [tree, setTree] = useState<TreeState | null>(null);
@@ -263,6 +259,17 @@ export default function Play() {
   }, [home]);
 
   const campaign = ctx?.campaign;
+  // Christmas morning: bells and confetti once the village has loaded, while the reveal is up.
+  const finaleNow = christmasNow && finaleSeen !== campaign?.christmas;
+  const [cert, setCert] = useState(false);
+  const { burst } = confetti;
+  useEffect(() => {
+    if (!ready || !finaleNow) return;
+    burst();
+    play("bell");
+    const id = setTimeout(burst, 1200);
+    return () => clearTimeout(id);
+  }, [ready, finaleNow, burst]);
 
   if (!ctx || !child || !days || !campaign || !prog) return <LoadingScreen stage="data" />;
   const readDays = prog.readDays;
@@ -273,8 +280,14 @@ export default function Play() {
 
   const today = todayDay(campaign);
   const christmas = isChristmas(campaign);
-  const finale = christmas && finaleSeen !== campaign.christmas; // Christmas morning: the reveal shows once per season
-  const todayOpen = today >= 1 && !days.includes(today);
+  const finale = finaleNow; // Christmas morning: the reveal shows once per season
+  async function shareVillage() {
+    try {
+      await shareBlob(await api.current.snap!(), `my-village-${child!.nickname.replace(/\s+/g, "-")}.png`, t.snapButton);
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") console.error(e); // AbortError: the child closed the share sheet
+    }
+  }
   const dateLabel = (ymd: string) =>
     new Intl.DateTimeFormat(lang === "ml" ? "ml-IN" : "en-IN", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(ymd));
 
@@ -315,7 +328,7 @@ export default function Play() {
           onMove={movePiece}
           levels={Object.fromEntries(pieces.map((k) => [k, pieceLevel(prog.upgrades, k)]))}
           onTapPiece={(key) => setPanel({ t: "piece", key })}
-          quality={quality}
+          quality="high"
           reducedMotion={reducedMotion}
           controlsEnabled={!dragging}
           tree={tree}
@@ -341,17 +354,18 @@ export default function Play() {
       </div>
 
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between">
-        <header className="pointer-events-auto flex items-center justify-between gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-          <Link href="/home" className={`${pill} min-w-0 px-3 text-sm`} aria-label={t.dashboard}>
+        <header className="pointer-events-auto flex items-center justify-between gap-1.5 p-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+          <Link href="/home" className={`${pill} min-w-14 px-2 text-sm sm:px-3`} aria-label={t.dashboard}>
             {/* truncate on the flex pill itself clips both ends; the inner span gets a proper ellipsis */}
             <span className="truncate">{child.nickname}</span>
           </Link>
-          <p className={`${pill} px-3 text-sm`} aria-label={`${t.completed}: ${days.filter((d) => !isTrial(d)).length}/${REAL_DAYS}`}>
+          <p className={`${pill} shrink-0 px-2 text-sm sm:px-3`} aria-label={`${t.completed}: ${days.filter((d) => !isTrial(d)).length}/${REAL_DAYS}`}>
             ★ {days.filter((d) => !isTrial(d)).length}/{REAL_DAYS}
           </p>
           <XpPill xp={balance(prog)} className="self-center text-sm" />
-          <LevelBadge xp={earned(prog)} className="hidden self-center text-sm sm:inline-flex" />
-          <LangToggle className="px-2 text-xs" onChange={(l) => setChildLang(child.id, l).catch(() => {})} />
+          {/* below sm the bar has no room for these two; both are on Home. `!`: the components set their own display */}
+          <LevelBadge xp={earned(prog)} className="self-center text-sm max-sm:hidden!" />
+          <LangToggle className="px-2 text-xs max-sm:hidden!" onChange={(l) => setChildLang(child.id, l).catch(() => {})} />
           <button type="button" aria-label={t.sound} aria-pressed={!muted} className={`${roundBtn} size-11!`} onClick={() => setMuted(!muted)}>
             <SpeakerIcon off={muted} width={22} height={22} strokeWidth={2.5} />
           </button>
@@ -380,66 +394,19 @@ export default function Play() {
                 <PencilIcon width={22} height={22} strokeWidth={2.5} />
               </button>
             )}
-            <button type="button" className={pill} onClick={() => setPanel({ t: "menu" })}>
-              {t.menu}
-            </button>
-            <Link href="/treasure" className={`${pill} flex-1`}>
+            {ready && (
+              <button type="button" aria-label={t.snapButton} title={t.snapButton} className={roundBtn} onClick={shareVillage}>
+                <ShareIcon width={22} height={22} strokeWidth={2.5} />
+              </button>
+            )}
+            <Link href="/treasure" className={`${pill} min-w-0 flex-1 px-3!`}>
               {t.treasure}
             </Link>
-            {todayOpen ? (
-              <Link href={`/day/${today}`} className={`${redBtn} flex-1`}>
-                {t.todayMission}
-              </Link>
-            ) : (
-              today === 0 && (
-                <p className="flex-1 content-center text-center text-sm">
-                  {t.begins} {dateLabel(campaign.start)}
-                </p>
-              )
-            )}
           </nav>
         )}
       </div>
 
       {/* ----- contextual panels ----- */}
-      {mode === "world" && panel?.t === "menu" && (
-        <Sheet title={t.places} onClose={home} closeLabel={t.close}>
-          <div className="grid grid-cols-2 gap-2">
-            {(["stable", "star"] as const).map((p) => (
-              <button key={p} type="button" className={chip} onClick={() => go(p)}>
-                {t[p]}
-              </button>
-            ))}
-            {unlocked.has("tree") && (
-              <button type="button" className={chip} onClick={() => go("tree")}>
-                {t.tree}
-              </button>
-            )}
-            <Link href="/calendar" className={chip}>
-              {t.calendar}
-            </Link>
-          </div>
-          <fieldset>
-            <legend className="text-sm text-ink-soft">{t.quality}</legend>
-            <div className="mt-1 flex gap-2">
-              {(["low", "balanced", "high"] as const).map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  aria-pressed={quality === q}
-                  className={`${chip} flex-1 aria-pressed:border-crimson aria-pressed:bg-crimson aria-pressed:text-white`}
-                  onClick={() => {
-                    localStorage.setItem("quality", q);
-                    setQuality(q);
-                  }}
-                >
-                  {t[q]}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        </Sheet>
-      )}
 
       {mode === "world" && panel?.t === "stable" && (
         <Sheet title={t.stableProgress} onClose={home} closeLabel={t.close}>
@@ -567,9 +534,13 @@ export default function Play() {
             >
               {t.enter}
             </button>
+            <button type="button" className={`${pill} min-h-12 flex-1`} onClick={() => setCert(true)}>
+              📜 {t.certButton}
+            </button>
           </div>
         </section>
       )}
+      {cert && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
 
       {/* ----- tree decoration mode ----- */}
       {mode === "tree" && tree && (

@@ -5,7 +5,7 @@ import { BackIcon, CheckIcon, LockIcon, Ribbon, TabBar, roundBtn } from "@/compo
 import { missions } from "@/content/missions";
 import { useEffect, useState } from "react";
 import { type FullProgress, loadProgress } from "@/lib/data";
-import { DAYS, REAL_DAYS, dayLabel, isTrial, openDate, shownDay, todayDay } from "@/lib/game/unlock";
+import { DAYS, REAL_DAYS, dayLabel, isMissed, isOpen, isTrial, openDate, shownDay, todayDay } from "@/lib/game/unlock";
 import { asset } from "@/lib/asset";
 import { VillageIsland } from "@/components/world/VillageIsland";
 import { useT } from "@/lib/i18n";
@@ -153,10 +153,11 @@ export default function Calendar() {
 
             const m = missions.find((x) => x.day === s.day);
             const done = child.days.includes(s.day);
-            const open = s.day <= today;
+            const open = isOpen(s.day, campaign);
+            const missed = isMissed(s.day, campaign);
             const isToday = s.day === today;
             const sunday = s.island !== undefined; // the day its village opens, standing on that island
-            const label = `${dayLabel(s.day, t)}: ${open && m ? m[lang].title : `${t.locked} ${date(openDate(s.day, campaign))}`}${done ? ` (${t.completed})` : ""}`;
+            const label = `${dayLabel(s.day, t)}: ${open && m ? m[lang].title : missed ? t.missed : `${t.locked} ${date(openDate(s.day, campaign))}`}${done ? ` (${t.completed})` : ""}`;
             const tile = `relative flex flex-col items-center justify-center rounded-full border-[3px] font-display transition ${
               done
                 ? "border-[#f5c542] bg-gradient-to-b from-[#d8333a] to-crimson-dark text-white shadow-[0_4px_0_#5a0e12]"

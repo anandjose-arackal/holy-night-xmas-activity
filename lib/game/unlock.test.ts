@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_CAMPAIGN as c, daysToChristmas, isChristmas, isChristmasEve, isOpen, openDate, todayDay } from "./unlock.ts";
+import { DEFAULT_CAMPAIGN as c, catchUpOpen, daysToChristmas, isMissed, isChristmas, isChristmasEve, isOpen, openDate, todayDay } from "./unlock.ts";
 
 // Noon in Kolkata.
 const d = (s: string) => new Date(`${s}T06:30:00Z`);
@@ -74,4 +74,19 @@ test("29-30 November are trial days; 1 December is Day 1 and XP counts from it",
   assert.equal(dayLabel(3, { day: "Day" }), "Day 1");
   assert.equal(xpFromDay(2), 1);
   assert.equal(xpFromDay(3), 1); // trial-day XP kept
+});
+
+test("catch-up closes on 20 December: then only today's day is open", () => {
+  const dec19 = d("2026-12-19"); // day 21
+  assert.equal(catchUpOpen(c, dec19), true);
+  assert.equal(isOpen(5, c, dec19), true);
+  const dec20 = d("2026-12-20"); // day 22
+  assert.equal(catchUpOpen(c, dec20), false);
+  assert.equal(isOpen(21, c, dec20), false);
+  assert.equal(isMissed(21, c, dec20), true);
+  assert.equal(isOpen(22, c, dec20), true);
+  assert.equal(isMissed(22, c, dec20), false);
+  assert.equal(isOpen(23, c, dec20), false);
+  assert.equal(isMissed(23, c, dec20), false);
+  assert.equal(isOpen(26, c, d("2026-12-25")), false);
 });

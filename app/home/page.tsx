@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { BookIcon, CheckIcon, Chevron, GearIcon, HeartIcon, ListIcon, Ribbon, StarIcon, TabBar, XpPill } from "@/components/day";
+import { Certificate } from "@/components/Certificate";
 import { DailyChest, LevelBadge, LevelUp, NewBadges } from "@/components/Game";
 import { LangToggle } from "@/components/LangToggle";
 import { TreasureArt } from "@/components/TreasureArt";
 import { FEAST_DATE } from "@/content/feastQuiz";
 import { missions } from "@/content/missions";
 import { type FullProgress, getParish, loadProgress, setChildLang } from "@/lib/data";
-import { REAL_DAYS, TRIAL_DAYS, isTrial, localDate, now, shownDay, todayDay } from "@/lib/game/unlock";
+import { REAL_DAYS, TRIAL_DAYS, isChristmas, isChristmasEve, isTrial, localDate, now, shownDay, todayDay } from "@/lib/game/unlock";
 import { STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
@@ -33,6 +34,7 @@ export default function Home() {
   const ctx = useChild();
   const [prog, setProg] = useState<FullProgress | null>(null);
   const [parish, setParish] = useState<string | null>(null);
+  const [cert, setCert] = useState(false);
   // The 1 December welcome, once per device: trial days are over and XP has started again from 0.
   const [welcome, setWelcome] = useState(false);
   const welcomeKey = ctx && `welcome-${ctx.campaign.start}`;
@@ -119,6 +121,25 @@ export default function Home() {
             ⏳ {t.trialNote.replace("{n}", String(today))}
           </p>
         )}
+
+        {/* From Christmas Eve: the certificate; on Christmas, the way to the stable. */}
+        {isChristmasEve(campaign) && (
+          <section className={`${parch} flex flex-col gap-3 p-4 text-center`}>
+            {isChristmas(campaign) && (
+              <>
+                <h2 className="font-display text-2xl font-black text-crimson-dark">🌟 {t.christmasTitle}</h2>
+                <p>{t.christmasText}</p>
+                <Link href="/play" className={redBtn}>
+                  {t.seeVillage}
+                </Link>
+              </>
+            )}
+            <button type="button" className={`${pill} min-h-12`} disabled={!prog} onClick={() => setCert(true)}>
+              📜 {t.certButton}
+            </button>
+          </section>
+        )}
+        {cert && prog && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
 
         <Ribbon
           title={t.dailyActivities}

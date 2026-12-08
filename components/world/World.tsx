@@ -11,6 +11,7 @@ import type { MapControls as MapControlsImpl } from "three-stdlib";
 import type { OrnamentKind, TreeState } from "@/lib/tree";
 import { TREE_TOP } from "@/lib/tree";
 import { PAINTINGS, PIECES, type PaintingKey, type PieceKey, type Spot, type VillageLayout } from "@/lib/village/layout";
+import { canvasBlob } from "@/lib/shareImage";
 import { loop, stopLoop } from "@/lib/sound";
 import * as P from "./parts";
 import { ChristmasTree } from "./Tree";
@@ -23,7 +24,23 @@ export type Pickable = "tree" | "stable" | "star";
 /** Imperative hooks the page calls into the scene: screen-to-branch picking. */
 export type WorldApi = {
   pick: (clientX: number, clientY: number, exclude?: number) => number;
+  /** A PNG of the village as it is on screen. */
+  snap?: () => Promise<Blob>;
 };
+
+/** Gives the page `snap`: draw one frame and read it straight away, before the browser clears the buffer. */
+function Snapper({ onApi }: { onApi: (patch: Partial<WorldApi>) => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    onApi({
+      snap: () => {
+        gl.render(scene, camera);
+        return canvasBlob(gl.domElement);
+      },
+    });
+  }, [gl, scene, camera, onApi]);
+  return null;
+}
 
 const H = 20; // painting height in world units
 const width = (k: PaintingKey) => PAINTINGS[k].aspect * H;
@@ -331,6 +348,7 @@ export default function World(rest: Omit<Props, "night">) {
         </>
       )}
       <Village {...props} />
+      <Snapper onApi={props.onApi} />
       <Rig view={props.view} layout={props.layout} locked={props.mode === "tree"} enabled={props.controlsEnabled} animate={!reducedMotion} />
     </Canvas>
   );

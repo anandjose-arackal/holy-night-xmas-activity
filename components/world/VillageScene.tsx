@@ -17,6 +17,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import * as THREE from "three";
+import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { MapControls as MapControlsImpl } from "three-stdlib";
 import {
   PIECES,
@@ -70,7 +71,7 @@ function GroundShadow({ w }: { w: number }) {
   );
 }
 
-/** One GLB, scaled to `height` units with its feet at 0. Used once, so no clone (keeps Santa's rig intact). */
+/** One GLB, scaled to `height` units with its feet at 0. Each use gets its own copy: one file can stand in the village twice (a day's sheep and a bought sheep). */
 export function Model({
   url,
   height,
@@ -84,7 +85,7 @@ export function Model({
 }) {
   const { scene: whole, animations } = useGLTF(url);
   const scene = useMemo(() => {
-    if (part === undefined) return whole;
+    if (part === undefined) return cloneRig(whole); // SkeletonUtils: a plain clone breaks rigs like Santa's
     ownBox(whole); // also refreshes the world matrices below
     const meshes: THREE.Mesh[] = [];
     whole.traverse(
