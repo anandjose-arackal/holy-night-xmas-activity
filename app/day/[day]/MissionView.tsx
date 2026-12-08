@@ -14,7 +14,8 @@ import { DAY_VIDEOS, instaEmbed } from "@/content/videos";
 import { QUIZ, type QuizQuote } from "@/content/quiz";
 import { VerseQuiz } from "@/components/VerseQuiz";
 import { ClampText } from "@/components/ClampText";
-import { makeQuiz } from "@/lib/quiz";
+import { makeQuiz, makeScramble, type Scramble } from "@/lib/quiz";
+import { VerseScramble } from "@/components/VerseScramble";
 import { completeMission, completePrayer, completeStep, type FullProgress, loadProgress } from "@/lib/data";
 import { dayLabel, isMissed, isOpen } from "@/lib/game/unlock";
 import { MASS_HOME, XP, type Step } from "@/lib/game/xp";
@@ -30,6 +31,7 @@ import { useChild } from "@/lib/useChild";
 import { PIECES, TREE_NAMES, rewardForDay } from "@/lib/village/layout";
 
 const STEP_ORDER: Step[] = ["read", "mass", "task"];
+const SCRAMBLE_FROM = 10; // 8 December: the put-in-order game replaces the second Gospel question from here on
 const VOICE = process.env.NEXT_PUBLIC_VOICE !== "0"; // Pray now; set NEXT_PUBLIC_VOICE=0 to hide it
 
 const shell =
@@ -155,17 +157,27 @@ export function MissionView({ mission }: { mission: Mission }) {
   const quiz = quote
     ? makeQuiz(quote.text, Object.entries(QUIZ).filter(([d]) => +d !== day).map(([, q]) => pickLang(q!).blank), day, quote.blank)
     : makeQuiz(m.verse, missions.filter((o) => o.day !== day).map((o) => o[lang].verse), day);
-  // Two more questions from the day's Syro-Malabar Gospel (Malayalam), on the words picked in content/readings.ts;
+  // Up to two more questions from the day's Syro-Malabar Gospel (Malayalam), on the words picked in content/readings.ts;
   // the wrong choices are the other days' picked words.
   const gospelBook = gospel?.ml.split(":")[0];
   const otherPicks = Object.entries(GOSPEL).filter(([d]) => +d !== day).flatMap(([, g]) => g!.quiz.map(([, w]) => w));
-  const quizzes = [
-    ...(gospel?.quiz ?? []).flatMap(([verse, word]) => {
+  // From 8 December (day 10) the second Gospel question becomes the put-in-order game (VerseScramble) on a Gospel verse.
+  const scrambleDay = day >= SCRAMBLE_FROM;
+  const gospelPicks = (gospel?.quiz ?? []).slice(0, scrambleDay ? 1 : undefined);
+  const fills = [
+    ...gospelPicks.flatMap(([verse, word]) => {
       const text = gospelVerses.find((v) => v.verse === verse)?.text;
       return text ? [{ key: `g${verse}`, quiz: makeQuiz(text, otherPicks, day * 100 + verse, word), ref: `${gospelBook}:${verse}`, title: gospel?.title }] : [];
     }),
     { key: "main", quiz, ref: quote?.ref ?? m.ref, title: quote?.title },
   ].filter((q): q is typeof q & { quiz: NonNullable<typeof quiz> } => !!q.quiz);
+  // Its verse: the dropped question's, else another Gospel verse; with no Gospel text, the day's own verse.
+  const usedVerse = gospelPicks[0]?.[0];
+  const orderVerse = gospelVerses.find((v) => v.verse === gospel?.quiz[1]?.[0]) ?? gospelVerses.find((v) => v.verse !== usedVerse) ?? gospelVerses[0];
+  const fromGospel = scrambleDay && orderVerse ? makeScramble(orderVerse.text, day) : null;
+  const scramble = fromGospel ?? (scrambleDay ? makeScramble(m.verse, day) : null);
+  const orderRef = fromGospel ? `${gospelBook}:${orderVerse!.verse}` : m.ref;
+  const quizzes: ((typeof fills)[number] | { key: string; ref: string; scramble: Scramble })[] = [...fills, ...(scramble ? [{ key: "order", ref: orderRef, scramble }] : [])];
   const quizOk = quizzes.every((q) => solved.includes(q.key));
   // One question at a time: the first one not moved past, else the last.
   const nextQ = quizzes.findIndex((q) => !advanced.includes(q.key));
@@ -348,6 +360,11 @@ export function MissionView({ mission }: { mission: Mission }) {
                           </div>
                         )}
                         <div key={curQ.key} className="animate-[slide-in_.4s_ease-out] motion-reduce:animate-none">
+                          {"scramble" in curQ ? (
+                            <VerseScramble key={`${day}-${lang}-${curQ.ref}`} game={curQ.scramble} quoteRef={curQ.ref}
+                              solved={solved.includes(curQ.key) || done("read")}
+                              onSolved={() => setSolved((s) => [...s, curQ.key])} />
+                          ) : (
                           <VerseQuiz key={`${day}-${lang}-${curQ.key}`} quiz={curQ.quiz} quoteRef={curQ.ref} quoteTitle={curQ.title}
                             solved={solved.includes(curQ.key) || done("read")}
                             onSolved={() => {
@@ -356,6 +373,7 @@ export function MissionView({ mission }: { mission: Mission }) {
                               // Let the child see the right word fill in, then slide to the next question.
                               setTimeout(() => setAdvanced((a) => [...a, k]), 1200);
                             }} />
+                          )}
                         </div>
                       </div>
                     )}

@@ -37,3 +37,22 @@ export function makeQuiz(verse: string, others: string[], seed: number, pick?: s
     options: shuffle([answer, ...distractors]),
   };
 }
+
+export type Scramble = { tiles: string[]; order: number[] };
+
+/**
+ * Put-the-verse-in-order game: one sentence of `verse` (4–12 words; else its first 10 words) cut into at most `max` tiles
+ * of whole words, with `order` the shuffled tile indexes shown to the child. Null when the verse is too short.
+ */
+export function makeScramble(verse: string, seed: number, max = 6): Scramble | null {
+  const sentences = verse.replace(/[“”"]/g, "").split(/(?<=[.!?;])\s+/).map((s) => s.trim().split(/\s+/).filter(Boolean));
+  const words = sentences.find((w) => w.length >= 4 && w.length <= 12) ?? sentences[0]?.slice(0, 10);
+  if (!words || words.length < 3) return null;
+  const n = Math.min(max, words.length);
+  const tiles = Array.from({ length: n }, (_, i) => words.slice(Math.round((i * words.length) / n), Math.round(((i + 1) * words.length) / n)).join(" "));
+  const rand = rng(seed);
+  let order = tiles.map((_, i) => i);
+  do order = order.map((i) => [rand(), i] as const).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  while (order.every((x, i) => x === i));
+  return { tiles, order };
+}
