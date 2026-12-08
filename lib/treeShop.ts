@@ -1,5 +1,5 @@
 // Tree shop: bauble kinds a child earns by doing a task, and the rules around them.
-// Every list of shop keys in SQL mirrors SHOP_ITEMS here. Change both together.
+// Every list of shop keys in SQL (supabase/migrations/027_tree_shop.sql) mirrors SHOP_ITEMS here. Change both together.
 import { daysToChristmas, DEFAULT_CAMPAIGN, now, type Campaign } from "./game/unlock.ts";
 import type { Lang } from "../content/missions.ts";
 import { rng } from "./quiz.ts";
