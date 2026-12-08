@@ -1,8 +1,8 @@
-import { ORNAMENTS, type OrnamentKind } from "@/lib/tree";
+import { DECOR, type DecorKind } from "@/lib/tree";
 
 /** Flat picture of the 3D ornament for the tray: its shape, in its colour. */
-export function OrnamentIcon({ kind }: { kind: OrnamentKind }) {
-  const { shape, color: c } = ORNAMENTS[kind];
+export function OrnamentIcon({ kind }: { kind: DecorKind }) {
+  const { shape, color: c } = DECOR[kind];
   const line = { stroke: c, strokeWidth: 3, strokeLinecap: "round", fill: "none" } as const;
   return (
     <svg aria-hidden viewBox="0 0 32 32" className="size-9 drop-shadow">

@@ -7,13 +7,13 @@ import * as THREE from "three";
 import {
   ANCHORS,
   FEATURES,
-  ORNAMENTS,
+  DECOR,
   TIERS,
   TREE_TOP,
   has,
   nearestFree,
   spiral,
-  type OrnamentKind,
+  type DecorKind,
   type Shape,
   type TreeState,
 } from "@/lib/tree";
@@ -199,7 +199,7 @@ function OrnamentShape({ shape, mat }: { shape: Shape; mat: THREE.Material }) {
 }
 
 /** Baubles with a model; the other ornaments are drawn. */
-const BAUBLES: Partial<Record<OrnamentKind, string>> = { red: asset("/models/ball-red.glb"), gold: asset("/models/ball-gold.glb"), green: asset("/models/ball-green.glb") };
+const BAUBLES: Partial<Record<DecorKind, string>> = { red: asset("/models/ball-red.glb"), gold: asset("/models/ball-gold.glb"), green: asset("/models/ball-green.glb") };
 
 /** One bauble model, scaled to the drawn bauble's size (0.24 across) and centred on the hook point. */
 function Bauble({ url }: { url: string }) {
@@ -219,16 +219,17 @@ function Bauble({ url }: { url: string }) {
   );
 }
 
-function Ornament({ kind, at, ghost, selected, onDown }: { kind: OrnamentKind; at: V3; ghost?: boolean; selected?: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void }) {
+function Ornament({ kind, at, ghost, selected, onDown }: { kind: DecorKind; at: V3; ghost?: boolean; selected?: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void }) {
   const [x, y, z] = at;
-  const o = ORNAMENTS[kind];
+  const o: { shape: Shape; color: string; model?: string } = DECOR[kind];
+  const model = BAUBLES[kind] ?? (o.model && asset(o.model));
   return (
     <group position={[x, y, z]} rotation-y={Math.atan2(x, z)} onPointerDown={onDown}>
       <mesh geometry={G.cyl} material={M.gold} position-y={0.17} scale={[0.006, 0.12, 0.006]} />
-      {BAUBLES[kind] && !ghost ? (
+      {model && !ghost ? (
         // Its own fallback: while the model loads, the drawn bauble shows instead of the whole scene blanking.
         <Suspense fallback={<OrnamentShape shape={o.shape} mat={ornMat(o.color)} />}>
-          <Bauble url={BAUBLES[kind]} />
+          <Bauble url={model} />
         </Suspense>
       ) : (
         <OrnamentShape shape={o.shape} mat={ghost ? ghostMat : ornMat(o.color)} />
@@ -249,7 +250,7 @@ type Props = {
   night: boolean;
   editing: boolean;
   selected: number;
-  preview: { anchor: number; kind: OrnamentKind } | null;
+  preview: { anchor: number; kind: DecorKind } | null;
   sparkles: boolean;
   onApi: (patch: Partial<WorldApi>) => void;
   onPick: () => void;

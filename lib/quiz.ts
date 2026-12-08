@@ -8,7 +8,7 @@ const WORD = /[\p{L}\p{M}‌‍]+/gu;
 const len = (w: string) => [...w].length;
 
 /** Small seeded random, so a day always shows the same quiz. */
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = (seed * 2654435761) >>> 0 || 1;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }

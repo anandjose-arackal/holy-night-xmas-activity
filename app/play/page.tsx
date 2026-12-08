@@ -24,7 +24,7 @@ import {
   ornamentUnlocked,
   sanitize,
   type LightColor,
-  type OrnamentKind,
+  type DecorKind,
   type TreeState,
 } from "@/lib/tree";
 import { shareBlob } from "@/lib/shareImage";
@@ -53,7 +53,7 @@ type Panel = { t: "stable" | "star" } | { t: "reward"; day: number } | { t: "pie
 // On Christmas the Holy Family stands in the stable for everyone, placed or not.
 const HOLY: PieceKey[] = ["manger", "mary", "joseph", "baby"];
 
-type Drag = { kind?: OrnamentKind; from?: number; x0: number; y0: number; moved: boolean; preview: number };
+type Drag = { kind?: DecorKind; from?: number; x0: number; y0: number; moved: boolean; preview: number };
 
 const browser = typeof window !== "undefined";
 const chip = "inline-flex min-h-11 items-center justify-center rounded-full border-2 border-rim bg-white/70 px-4 text-sm font-semibold text-ink transition active:scale-95 disabled:opacity-40";
@@ -106,12 +106,12 @@ export default function Play() {
   const [history, setHistory] = useState<TreeState[]>([]);
   const dirty = useRef(false);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [armed, setArmed] = useState<OrnamentKind | null>(null);
+  const [armed, setArmed] = useState<DecorKind | null>(null);
   const [selected, setSelected] = useState(-1);
   const drag = useRef<Drag | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [preview, setPreview] = useState<{ anchor: number; kind: OrnamentKind } | null>(null);
-  const [ghost, setGhost] = useState<{ x: number; y: number; kind: OrnamentKind } | null>(null);
+  const [preview, setPreview] = useState<{ anchor: number; kind: DecorKind } | null>(null);
+  const [ghost, setGhost] = useState<{ x: number; y: number; kind: DecorKind } | null>(null);
   const [finaleSeen, setFinaleSeen] = useState(() => (browser ? localStorage.getItem("finale") : null));
   const setApi = useCallback((patch: Partial<WorldApi>) => {
     Object.assign(api.current, patch);
@@ -137,7 +137,7 @@ export default function Play() {
       setLayout(l);
       // A failed load leaves the tree unset (nothing to save over), never an empty tree that would replace the saved one.
       try {
-        setTree(sanitize(await loadTree(child.id), p.readDays));
+        setTree(sanitize(await loadTree(child.id), p.readDays, {}));
       } catch {
         setSave("error");
       }
@@ -197,13 +197,13 @@ export default function Play() {
     [tree],
   );
   const place = useCallback(
-    (k: OrnamentKind, a: number) =>
+    (k: DecorKind, a: number) =>
       change((s) => (a < 0 || s.items.length >= MAX_ORNAMENTS || s.items.some((i) => i.a === a) ? s : { ...s, items: [...s.items, { k, a }] })),
     [change],
   );
 
   // Drag and drop: from the tray (kind) or an ornament already on the tree (from). One pointer listener serves both.
-  const startDrag = useCallback((e: { clientX: number; clientY: number }, d: { kind?: OrnamentKind; from?: number }) => {
+  const startDrag = useCallback((e: { clientX: number; clientY: number }, d: { kind?: DecorKind; from?: number }) => {
     drag.current = { ...d, x0: e.clientX, y0: e.clientY, moved: false, preview: -1 };
     setDragging(true);
   }, []);
