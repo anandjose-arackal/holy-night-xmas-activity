@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: [{ key: "Permissions-Policy", value: "microphone=(self)" }] },
     ];
   },
+  // Supabase proxy (lib/data.ts): some Indian ISPs block or intercept *.supabase.co, this domain still gets through.
+  async rewrites() {
+    const sb = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return sb ? [{ source: "/sb/:path*", destination: `${sb}/:path*` }] : [];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

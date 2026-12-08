@@ -14,7 +14,14 @@ const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 /** null = demo mode: no keys configured, progress lives in this browser only. */
 // Kept on globalThis so a development reload reuses it (two clients fight over the same sign-in).
 const g = globalThis as { __supabase?: SupabaseClient };
-export const supabase = url && anon ? (g.__supabase ??= createClient(url, anon)) : null;
+// The browser talks to Supabase through this site's /sb proxy (next.config.ts): some Indian ISPs block *.supabase.co.
+// storageKey stays the one derived from the real URL, so sessions saved before the proxy still sign people in.
+export const supabase =
+  url && anon
+    ? (g.__supabase ??= createClient(typeof window === "undefined" ? url : `${location.origin}/sb`, anon, {
+        auth: { storageKey: `sb-${new URL(url).hostname.split(".")[0]}-auth-token` },
+      }))
+    : null;
 
 export type Child = {
   id: string;
