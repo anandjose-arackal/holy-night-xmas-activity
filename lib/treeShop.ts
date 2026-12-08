@@ -42,6 +42,13 @@ export function tally(rows: { kind: string; on: string }[], today: string): Earn
   return { counts, today: n };
 }
 
+/** Demo-mode earn, same rules as the earn_tree_item RPC: shop open, under the daily limit. Returns the new rows. */
+export function demoEarn(rows: { kind: string; on: string }[], kind: ShopKind, today: string, open: boolean) {
+  if (!open) throw new Error("shop closed");
+  if (tally(rows, today).today >= DAILY_LIMIT) throw new Error("daily limit");
+  return [...rows, { kind, on: today }];
+}
+
 /** Earned minus already hung, never below 0. */
 export function freeToHang(counts: Counts, items: { k: string }[]): Counts {
   const free: Counts = { ...counts };

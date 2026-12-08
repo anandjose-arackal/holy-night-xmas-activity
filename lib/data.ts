@@ -6,6 +6,7 @@ import type { PrayerSet } from "@/content/prayers";
 import { FEAST_DATE } from "@/content/feastQuiz";
 import { hasBig, prayXp, repsOf } from "@/lib/voice/accumulator";
 import type { TreeState } from "@/lib/tree";
+import { demoEarn, shopOpen, tally, type Earned, type ShopKind } from "@/lib/treeShop";
 import type { BonusKey, PieceKey, VillageLayout } from "@/lib/village/layout";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -94,6 +95,7 @@ export async function addChild(nickname: string, avatar_key: string, lang: Lang,
 export async function removeChild(id: string) {
   if (!supabase) {
     localStorage.removeItem(`tree-${id}`);
+    localStorage.removeItem(`earned-${id}`);
     localStorage.removeItem(progressKey(id));
     return writeLocal(readLocal().filter((c) => c.id !== id));
   }
@@ -139,6 +141,28 @@ export async function loadTree(childId: string): Promise<unknown> {
 export async function saveTree(childId: string, state: TreeState) {
   if (!supabase) return localStorage.setItem(`tree-${childId}`, JSON.stringify(state));
   const { error } = await supabase.rpc("save_tree", { p_child: childId, p_data: state });
+  if (error) throw error;
+}
+
+/** Shop items earned so far, and how many today (Kerala date). */
+export async function loadEarned(childId: string): Promise<Earned> {
+  if (!supabase) {
+    const rows = JSON.parse(localStorage.getItem(`earned-${childId}`) ?? "[]");
+    return tally(rows, localDate(now(), DEFAULT_CAMPAIGN.tz));
+  }
+  const c = await getCampaign();
+  const { data, error } = await supabase.from("tree_earned").select("kind, earned_on").eq("child_id", childId).eq("campaign_id", c.id);
+  if (error) throw error;
+  return tally(data.map((r) => ({ kind: r.kind, on: r.earned_on })), localDate(now(), c.tz));
+}
+
+/** The database checks the shop is open and the daily limit; the demo copy mirrors it. */
+export async function earnItem(childId: string, kind: ShopKind) {
+  if (!supabase) {
+    const rows = JSON.parse(localStorage.getItem(`earned-${childId}`) ?? "[]");
+    return localStorage.setItem(`earned-${childId}`, JSON.stringify(demoEarn(rows, kind, localDate(now(), DEFAULT_CAMPAIGN.tz), shopOpen())));
+  }
+  const { error } = await supabase.rpc("earn_tree_item", { p_child: childId, p_kind: kind });
   if (error) throw error;
 }
 

@@ -11,7 +11,7 @@ import { LoadingScreen } from "@/components/world/Loading";
 import { OrnamentIcon } from "@/components/world/OrnamentIcon";
 import type { Pickable, View, WorldApi } from "@/components/world/World";
 import { missions } from "@/content/missions";
-import { type FullProgress, loadProgress, loadTree, saveTree, saveVillage, setChildLang, upgradePiece } from "@/lib/data";
+import { type FullProgress, loadProgress, loadEarned, loadTree, saveTree, saveVillage, setChildLang, upgradePiece } from "@/lib/data";
 import { REAL_DAYS, TRIAL_DAYS, dayLabel, isChristmas, isChristmasEve, isTrial, openDate, todayDay } from "@/lib/game/unlock";
 import { MAX_LEVEL, balance, canUpgrade, earned, massGifts, nextUpgrade, pieceLevel } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
@@ -137,7 +137,8 @@ export default function Play() {
       setLayout(l);
       // A failed load leaves the tree unset (nothing to save over), never an empty tree that would replace the saved one.
       try {
-        setTree(sanitize(await loadTree(child.id), p.readDays, {}));
+        const [saved, earned] = await Promise.all([loadTree(child.id), loadEarned(child.id)]);
+        setTree(sanitize(saved, p.readDays, earned.counts));
       } catch {
         setSave("error");
       }
