@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { FeastBanner } from "@/components/FeastBanner";
 import { NewsDialog } from "@/components/NewsDialog";
 import { asset } from "@/lib/asset";
-import { getCampaign, listRegions } from "@/lib/data";
+import { getCampaign } from "@/lib/data";
 import { site } from "@/lib/site";
 import { parch } from "@/lib/ui";
 
@@ -37,7 +37,7 @@ export function Splash() {
   useEffect(() => {
     setSubtitle(site().subtitle); // eslint-disable-line react-hooks/set-state-in-effect -- the hostname is known only in the browser
     const tick = <T,>(p: Promise<T>) => p.catch(() => {}).finally(() => setLoaded((n) => n + 1));
-    const work = Promise.all([...IMAGES.map((s) => tick(image(s))), tick(getCampaign()), tick(listRegions())]);
+    const work = Promise.all([...IMAGES.map((s) => tick(image(s))), tick(getCampaign())]);
     const min = new Promise((r) => setTimeout(r, MIN_MS));
     const max = new Promise((r) => setTimeout(r, MAX_MS));
     Promise.race([Promise.all([work, min]), max]).then(() => setDone(true));
@@ -50,7 +50,7 @@ export function Splash() {
     </>
   ); // appear as the splash fades
   if (gone) return feast;
-  const pct = Math.round((loaded / (IMAGES.length + 2)) * 100);
+  const pct = Math.round((loaded / (IMAGES.length + 1)) * 100);
   return (
     <>
     {feast}
