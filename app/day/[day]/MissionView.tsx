@@ -98,22 +98,27 @@ export function MissionView({ mission }: { mission: Mission }) {
   const [scene, setScene] = useState<"unlock" | "story" | null>(asked === "story" ? "story" : null);
   // The day's Instagram video in the story scene: the story XP waits until the video's length has passed
   // with the story open and the tab visible (content/videos.ts). Set after mount: the site comes from the hostname.
-  const [video, setVideo] = useState<{ src: string; sec: number } | null>(null);
+  // The story text comes first; with a video, "Next" opens the video page, and the story XP (then the treasure) waits on it.
+  const [video, setVideo] = useState<{ src: string; sec: number; title?: string } | null>(null);
   const [videoLeft, setVideoLeft] = useState(0);
+  const [onVideo, setOnVideo] = useState(false);
   useEffect(() => {
     const v = DAY_VIDEOS[mission.day];
     const url = v && (site().diocese === "Thamarassery" ? v.thamarassery : v.kerala);
     const src = url && instaEmbed(url);
-    setVideo(src ? { src, sec: v.sec } : null); // eslint-disable-line react-hooks/set-state-in-effect -- the hostname is known only in the browser
+    setVideo(src ? { src, sec: v.sec, title: v.title } : null); // eslint-disable-line react-hooks/set-state-in-effect -- the hostname is known only in the browser
   }, [mission.day]);
   useEffect(() => {
-    if (scene !== "story" || !video) return;
+    if (scene !== "story") setOnVideo(false); // eslint-disable-line react-hooks/set-state-in-effect -- each visit starts on the text
+  }, [scene]);
+  useEffect(() => {
+    if (scene !== "story" || !video || !onVideo) return;
     setVideoLeft(video.sec); // eslint-disable-line react-hooks/set-state-in-effect -- the clock restarts each time the story opens
     const id = setInterval(() => {
       if (document.visibilityState === "visible") setVideoLeft((l) => Math.max(0, l - 1));
     }, 1000);
     return () => clearInterval(id);
-  }, [scene, video]);
+  }, [scene, video, onVideo]);
   // The step shown; until chosen, the one the link named, else the first one not done.
   const [pick, setPick] = useState<number | null>(() => {
     const i = STEP_ORDER.indexOf(asked as Step);
@@ -525,7 +530,7 @@ export function MissionView({ mission }: { mission: Mission }) {
           className="day-bg fixed inset-0 z-50 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-[rise_.5s_ease-out] motion-reduce:animate-none"
         >
           <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-            <button type="button" aria-label={t.back} className={`${roundBtn} self-start`} onClick={() => setScene(null)}>
+            <button type="button" aria-label={t.back} className={`${roundBtn} self-start`} onClick={() => (onVideo ? setOnVideo(false) : setScene(null))}>
               <BackIcon width={24} height={24} strokeWidth={3} />
             </button>
             <Ribbon title={t.todayStory} />
@@ -538,25 +543,29 @@ export function MissionView({ mission }: { mission: Mission }) {
                 className="-mx-5 -mt-5 mb-1 aspect-[4/3] w-[calc(100%+2.5rem)] max-w-none object-cover"
                 onError={(e) => (e.currentTarget.style.display = "none")}
               />
-              <h2 className="text-center font-display text-3xl leading-tight font-black text-crimson-dark">{m.story.title}</h2>
-              {video && (
+              <h2 className="text-center font-display text-3xl leading-tight font-black text-crimson-dark">
+                {video && onVideo ? (video.title ?? m.story.title) : m.story.title}
+              </h2>
+              {video && onVideo ? (
                 <iframe
                   src={video.src}
-                  title={m.story.title}
+                  title={video.title ?? m.story.title}
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                   allowFullScreen
                   className="h-[640px] max-h-[80dvh] w-full rounded-2xl border-0 bg-white"
                 />
-              )}
-              {/* With a video, the video is the story: no text under it. */}
-              {!video && (
+              ) : (
                 <>
                   <Divider />
                   <p className="text-lg leading-relaxed whitespace-pre-line">{m.story.body}</p>
                 </>
               )}
             </article>
-            {done("story") ? (
+            {video && !onVideo && !done("story") ? (
+              <button type="button" className={redBtn} onClick={(e) => (setOnVideo(true), e.currentTarget.closest("section")?.scrollTo({ top: 0 }))}>
+                {t.next} <Chevron width={22} height={22} strokeWidth={3} />
+              </button>
+            ) : done("story") ? (
               <>
                 {/* After the task, the treasure unlock comes next; before it, back to the journey. */}
                 {done("task") ? (
