@@ -2,14 +2,15 @@
 
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useRef, type ComponentRef, type RefObject } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, type ComponentRef, type RefObject } from "react";
 import type { PerspectiveCamera } from "three";
 import { isChristmas } from "@/lib/game/unlock";
-import type { TreeState } from "@/lib/tree";
+import { MAX_DRAWN, spots, type ItemKind } from "@/lib/dioceseTree";
+import { FEATURES, type TreeState } from "@/lib/tree";
 import { ChristmasTree } from "./Tree";
-import type { WorldApi } from "./World";
 
 const noop = () => {};
+const GARLAND = [FEATURES.garland]; // a bare diocese tree has only its garland
 const FOV = 40;
 const TARGET_Y = 2.2; // middle of the tree
 const TREE_H = 4.6;
@@ -46,23 +47,15 @@ function Controls({ orbit }: { orbit: RefObject<Orbit | null> }) {
   );
 }
 
-/** The child's tree on its own, full screen, turning round the trunk. Client-only (WebGL). */
-export default function TreeScene({
-  tree,
-  readDays,
-  selected,
-  onApi,
-  onTap,
-  onOrnamentDown,
-}: {
-  tree: TreeState | null;
-  readDays: number[];
-  selected: number;
-  onApi: (patch: Partial<WorldApi>) => void;
-  onTap: (anchor: number) => void;
-  onOrnamentDown: (anchor: number, e: PointerEvent) => void;
-}) {
+/** A diocese tree on its own, full screen, turning round the trunk, read-only. Client-only (WebGL). */
+export default function TreeScene({ placed, bulbs }: { placed: ItemKind[]; bulbs: number }) {
   const orbit = useRef<Orbit>(null);
+  const spotList = useMemo(() => spots(placed.length), [placed.length]);
+  // shortcut: only the newest MAX_DRAWN items are drawn (each is its own model copy); instance them if dioceses go far past it.
+  const tree = useMemo<TreeState>(() => {
+    const from = Math.max(0, placed.length - MAX_DRAWN);
+    return { v: 1, lights: true, color: "multi", items: placed.slice(from).map((k, i) => ({ k, a: from + i })) };
+  }, [placed]);
   return (
     <Canvas camera={{ position: [0, 2.4, 7], fov: FOV }} dpr={[1, 2]} style={{ touchAction: "none" }}>
       <color attach="background" args={["#7cc0f0"]} />
@@ -74,28 +67,20 @@ export default function TreeScene({
           position={[0, 0, 0]}
           scale={1}
           state={tree}
-          days={readDays}
+          days={GARLAND}
           christmas={isChristmas()}
           night={false}
-          editing
-          selected={selected}
+          editing={false}
+          selected={-1}
           preview={null}
           sparkles
           spinnable={false}
-          onApi={onApi}
+          spotList={spotList}
+          bulbs={bulbs}
+          onApi={noop}
           onPick={noop}
-          onTap={onTap}
-          onOrnamentDown={(a, e) => {
-            // The tree turns the controls off while an ornament is pressed (for dragging in the village); here nothing drags, so turn them back on.
-            const end = new AbortController();
-            const on = () => {
-              if (orbit.current) orbit.current.enabled = true;
-              end.abort();
-            };
-            addEventListener("pointerup", on, { signal: end.signal });
-            addEventListener("pointercancel", on, { signal: end.signal });
-            onOrnamentDown(a, e);
-          }}
+          onTap={noop}
+          onOrnamentDown={noop}
         />
       </Suspense>
       <Controls orbit={orbit} />

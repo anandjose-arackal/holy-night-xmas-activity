@@ -34,7 +34,7 @@ test("sanitize drops locked, unknown, duplicate and out-of-range ornaments", () 
     lights: true,
     color: "candle", // day 14 not done
   };
-  const s = sanitize(raw, [1, 2, 3, 4], {});
+  const s = sanitize(raw, [1, 2, 3, 4]);
   assert.deepEqual(s.items, [
     { k: "red", a: 1 },
     { k: "gold", a: 4 },
@@ -44,21 +44,8 @@ test("sanitize drops locked, unknown, duplicate and out-of-range ornaments", () 
 });
 
 test("sanitize turns lights off until they are unlocked and caps the count", () => {
-  assert.equal(sanitize({ lights: true }, [1], {}).lights, false);
+  assert.equal(sanitize({ lights: true }, [1]).lights, false);
   const items = ANCHORS.map((_, a) => ({ k: "red", a }));
-  assert.equal(sanitize({ items }, all, {}).items.length, MAX_ORNAMENTS);
-  assert.deepEqual(sanitize("garbage", [], {}).items, []);
-});
-
-test("sanitize keeps shop items up to the earned count", () => {
-  const items = [0, 1, 2].map((a) => ({ k: "pinkball", a }));
-  assert.deepEqual(sanitize({ items }, all, { pinkball: 2 }).items, [
-    { k: "pinkball", a: 0 },
-    { k: "pinkball", a: 1 },
-  ]);
-  assert.deepEqual(sanitize({ items }, all, {}).items, []);
-});
-
-test("sanitize still drops unknown kinds", () => {
-  assert.deepEqual(sanitize({ items: [{ k: "ghost", a: 3 }] }, all, { pinkball: 5 }).items, []);
+  assert.equal(sanitize({ items }, all).items.length, MAX_ORNAMENTS);
+  assert.deepEqual(sanitize("garbage", []).items, []);
 });

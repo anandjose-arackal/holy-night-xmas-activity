@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Child, loadEarned, loadTree, saveTree } from "./data.ts";
+import { type Child, loadTree, saveTree } from "./data.ts";
 import { MAX_ORNAMENTS, sanitize, type DecorKind, type TreeState } from "./tree.ts";
-import type { Earned, ShopKind } from "./treeShop.ts";
 
-/** One child's Christmas tree: load, debounced save, undo. Shared by the village and /tree; the pages keep their own drag and drop. */
+/** One child's village Christmas tree: load, debounced save, undo. The page keeps its own drag and drop. */
 export function useTreeEditor(child: Child | undefined, readDays: number[] | undefined) {
   const [tree, setTree] = useState<TreeState | null>(null);
-  const [earned, setEarned] = useState<Earned | null>(null);
   const [history, setHistory] = useState<TreeState[]>([]);
   const dirty = useRef(false);
   const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -21,11 +19,9 @@ export function useTreeEditor(child: Child | undefined, readDays: number[] | und
     let ignore = false; // a stale load (child changed meanwhile) never lands
     let done = false;
     // A failed load leaves the tree unset (nothing to save over), never an empty tree that would replace the saved one.
-    Promise.all([loadTree(child.id), loadEarned(child.id)])
-      .then(([saved, e]) => {
-        if (ignore) return;
-        setTree(sanitize(saved, readDays, e.counts));
-        setEarned(e);
+    loadTree(child.id)
+      .then((saved) => {
+        if (!ignore) setTree(sanitize(saved, readDays));
       })
       .catch(() => {
         if (ignore) return;
@@ -38,12 +34,6 @@ export function useTreeEditor(child: Child | undefined, readDays: number[] | und
       if (!done) loadedFor.current = null; // interrupted: the next run loads again
     };
   }, [child, readDays]);
-  const reloadEarned = useCallback(async () => {
-    if (child) setEarned(await loadEarned(child.id));
-  }, [child]);
-
-  /** Count an item earned just now when reloading fails. */
-  const addEarned = useCallback((kind: ShopKind) => setEarned((e) => ({ counts: { ...e?.counts, [kind]: (e?.counts[kind] ?? 0) + 1 }, today: (e?.today ?? 0) + 1 })), []);
 
   const persist = useCallback(
     (state: TreeState) => {
@@ -92,5 +82,5 @@ export function useTreeEditor(child: Child | undefined, readDays: number[] | und
     setTree(prev);
   }, [history]);
 
-  return { tree, earned, save, change, place, undo, canUndo: history.length > 0, reloadEarned, addEarned, persist };
+  return { tree, save, change, place, undo, canUndo: history.length > 0, persist };
 }

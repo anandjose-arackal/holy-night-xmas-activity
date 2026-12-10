@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useT } from "@/lib/i18n";
-import { jigsawOrder } from "@/lib/treeShop";
+import { jigsawOrder } from "@/lib/dioceseTree";
 import { play } from "@/lib/sound";
 import { useConfetti } from "@/components/Game";
 

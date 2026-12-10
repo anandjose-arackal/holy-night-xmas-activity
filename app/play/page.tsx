@@ -30,7 +30,7 @@ import { pill, redBtn } from "@/lib/ui";
 import { CloseIcon, HomeIcon, PencilIcon, ShareIcon, SpeakerIcon, XpPill, roundBtn } from "@/components/day";
 import { play, setMuted, useMuted } from "@/lib/sound";
 import { useChild } from "@/lib/useChild";
-import { shopOpen } from "@/lib/treeShop";
+import { treeVisible } from "@/lib/dioceseTree";
 import { useTreeEditor } from "@/lib/useTreeEditor";
 import {
   PIECES,
@@ -356,7 +356,7 @@ export default function Play() {
             <Link href="/treasure" className={`${pill} min-w-0 flex-1 px-3!`}>
               {t.treasure}
             </Link>
-            {shopOpen(campaign) && (
+            {treeVisible(campaign) && (
               <Link href="/tree" aria-label={t.treeLink} title={t.treeLink} className={roundBtn}>
                 🎄
               </Link>

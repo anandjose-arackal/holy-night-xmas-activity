@@ -1,10 +1,10 @@
 # Tree page with a task shop — design
 
-Date: 8 Dec 2026. Opens to children on 18 Dec (internal day 20).
+Date: 8 Dec 2026. Opens to children on 19 Dec (internal day 21, a Saturday).
 
 ## Why
 
-From 18 Dec, children who want more can do extra, optional activities. Each activity earns a tree ornament, which they hang on their Christmas tree. It keeps keen children coming back in the last week before Christmas, without changing the daily mission or its XP.
+From 19 Dec, children who want more can do extra, optional activities. Each activity earns a tree ornament, which they hang on their Christmas tree. It keeps keen children coming back in the last week before Christmas, without changing the daily mission or its XP.
 
 ## What the child sees
 
@@ -13,7 +13,7 @@ From 18 Dec, children who want more can do extra, optional activities. Each acti
 - **Shop** opens a bottom sheet. It lists the shop items: picture, name, and a **Get** button naming the task ("Get · verse in order").
 - **Get** opens that item's task full screen. Finishing it gives the item and returns to the tree with the item ready to hang (tap a branch).
 - **Hang** opens the ornaments the child owns but has not hung, plus the reading ornaments they already have, the same way the village does it today.
-- Before 18 Dec the page shows a lock and the days left.
+- Before 19 Dec the page shows a lock and the days left.
 
 ## Decided with the user
 
@@ -45,10 +45,10 @@ From 18 Dec, children who want more can do extra, optional activities. Each acti
 - Saved tree: `TreeItem.k` widens to reading ornaments **or** shop items. `sanitize` keeps a shop item only up to the number the child has earned.
 - **Supabase migration 027:**
   - table `tree_earned (child_id, kind, earned_on)`;
-  - RPC `earn_tree_item(child, kind)`: checks the date is on or after 18 Dec and fewer than 5 earned that day, then inserts;
+  - RPC `earn_tree_item(child, kind)`: checks the date is on or after 19 Dec and fewer than 5 earned that day, then inserts;
   - `save_tree` also accepts shop kinds, each up to its earned count.
 - Demo mode keeps earned items in localStorage, like the rest of the demo data.
-- Links to `/tree`: Home and the village bottom bar, from 18 Dec.
+- Links to `/tree`: Home and the village bottom bar, from 19 Dec.
 
 ## Not doing
 
@@ -69,4 +69,4 @@ From 18 Dec, children who want more can do extra, optional activities. Each acti
 
 - Later items as they are made: GLB models (small, under ~200 KB each, origin at the hanging hook). Not needed for launch.
 - The prayer text(s) for the prayer task.
-- Migration 027 applied to Supabase before 18 Dec.
+- Migration 027 applied to Supabase before 19 Dec.

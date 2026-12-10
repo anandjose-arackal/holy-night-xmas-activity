@@ -4,21 +4,18 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { missions, type Lang } from "@/content/missions";
-import { PRAYERS, type PrayerKey } from "@/content/prayers";
 import { makeQuiz, makeScramble } from "@/lib/quiz";
-import { QUIZ_QUESTIONS, type TaskKind } from "@/lib/treeShop";
+import { QUIZ_QUESTIONS, type TaskKind } from "@/lib/dioceseTree";
 import { redBtn } from "@/lib/ui";
 import { roundBtn } from "@/components/day";
 import { VerseScramble } from "@/components/VerseScramble";
 import { VerseQuiz } from "@/components/VerseQuiz";
 import { Jigsaw } from "./Jigsaw";
-import { PrayerCount } from "./PrayerCount";
 
 const PICTURES = ["angel", "baby", "bell", "camel", "candle", "candy"];
-const PRAYER_KEYS: PrayerKey[] = ["amme_ashraya", "daiva_sneham", "jmj", "unni_eesho"];
 
-/** Full-screen task a child does to earn a shop item. All content is picked from `seed`, so a new try is new content. */
-export function ShopTask({ task, seed, lang, onDone, onCancel }: { task: TaskKind; seed: number; lang: Lang; onDone: () => void; onCancel: () => void }) {
+/** Full-screen game a child plays to help the diocese tree. All content is picked from `seed`, so a new try is new content. */
+export function ShopTask({ task, seed, lang, onDone, onCancel }: { task: Exclude<TaskKind, "prayer">; seed: number; lang: Lang; onDone: () => void; onCancel: () => void }) {
   const { t } = useT();
   const [solved, setSolved] = useState(false);
   const [qi, setQi] = useState(0);
@@ -37,7 +34,7 @@ export function ShopTask({ task, seed, lang, onDone, onCancel }: { task: TaskKin
         return q ? [{ quiz: q, ref: m[lang].ref }] : [];
       })
       .slice(0, QUIZ_QUESTIONS);
-    return { scramble, quizzes, picture: PICTURES[seed % PICTURES.length], prayer: PRAYERS[PRAYER_KEYS[seed % PRAYER_KEYS.length]].text[lang] };
+    return { scramble, quizzes, picture: PICTURES[seed % PICTURES.length] };
   }, [seed, lang]);
 
   // onDone at most once, even for two taps in one tick (a ref, so it holds before the re-render).
@@ -88,7 +85,6 @@ export function ShopTask({ task, seed, lang, onDone, onCancel }: { task: TaskKin
             {solved && <DoneBtn onClick={finish}>{t.newsGo}</DoneBtn>}
           </>
         )}
-        {task === "prayer" && <PrayerCount text={content.prayer} onDone={finish} />}
       </div>
     </div>
   );

@@ -15,7 +15,7 @@ import { STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { avatars, parch, pill, redBtn, tag } from "@/lib/ui";
-import { shopOpen } from "@/lib/treeShop";
+import { treeVisible } from "@/lib/dioceseTree";
 import { useChild } from "@/lib/useChild";
 import { PIECES, rewardForDay } from "@/lib/village/layout";
 
@@ -140,7 +140,7 @@ export default function Home() {
             </button>
           </section>
         )}
-        {shopOpen(campaign) && (
+        {treeVisible(campaign) && (
           <Link href="/tree" className={redBtn}>
             🎄 {t.treeLink}
           </Link>

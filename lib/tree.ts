@@ -1,7 +1,7 @@
 // Christmas tree: which decorations unlock on which day, where they may hang, and what a saved tree looks like.
-// The day numbers here are mirrored in save_tree in supabase/migrations/027_tree_shop.sql (which also lists the shop keys). Change both together.
+// The day numbers here are mirrored in supabase/migrations/002_campaign_tree.sql (save_tree). Change both together.
 
-import { SHOP_ITEMS, isShopKind, type Counts } from "./treeShop.ts";
+import { TREE_ITEMS, type ItemKind } from "./dioceseTree.ts";
 
 export type Shape = "ball" | "bell" | "bow" | "star" | "snowflake" | "crook" | "sheep" | "angel" | "dove";
 
@@ -29,11 +29,10 @@ export const ORNAMENTS = {
 } as const satisfies Record<string, { day: number; shape: Shape; color: string }>;
 
 export type OrnamentKind = keyof typeof ORNAMENTS;
+/** Everything that can hang: village ornaments (unlocked by reading) and diocese tree items (lib/dioceseTree). */
+export const DECOR: Record<OrnamentKind | ItemKind, { shape: Shape; color: string; model?: string; size?: number; tint?: string }> = { ...ORNAMENTS, ...TREE_ITEMS };
+export type DecorKind = OrnamentKind | ItemKind;
 export const ORNAMENT_KINDS = Object.keys(ORNAMENTS) as OrnamentKind[];
-
-/** Everything that can hang: reading ornaments (unlocked by day) and shop items (earned by a task). */
-export const DECOR = { ...ORNAMENTS, ...SHOP_ITEMS };
-export type DecorKind = OrnamentKind | keyof typeof SHOP_ITEMS;
 
 /** Light colours and the day each unlocks. */
 export const LIGHT_COLORS = { champagne: 2, multi: 7, candle: 14 } as const;
@@ -44,7 +43,7 @@ export const FEATURES = { lights: 2, lightString: 7, garland: 10, topper: 26, ce
 
 export const MAX_ORNAMENTS = 80;
 
-export type TreeItem = { k: DecorKind; a: number }; // a = index into ANCHORS
+export type TreeItem = { k: DecorKind; a: number }; // a = index into ANCHORS (or the spot list given to the tree)
 export type TreeState = { v: 1; items: TreeItem[]; lights: boolean; color: LightColor };
 
 // Tree shape in tree-local units: stacked cone tiers, trunk at the origin.
@@ -113,26 +112,22 @@ export const emptyTree = (days: number[]): TreeState => ({
 });
 
 /** Turns whatever was stored (or sent) into a valid tree: unknown, locked, misplaced and duplicate items are dropped. */
-export function sanitize(raw: unknown, days: number[], earned: Counts): TreeState {
+export function sanitize(raw: unknown, days: number[]): TreeState {
   const base = emptyTree(days);
   if (!raw || typeof raw !== "object") return base;
   const r = raw as Partial<TreeState>;
   const used = new Set<number>();
-  const kept: Counts = {}; // shop items kept so far, capped by what the child earned
   const items = (Array.isArray(r.items) ? r.items : []).filter((it): it is TreeItem => {
     if (!it || typeof it !== "object") return false;
-    const reading = typeof it.k === "string" && it.k in ORNAMENTS && ornamentUnlocked(it.k as OrnamentKind, days);
-    const shop = typeof it.k === "string" && isShopKind(it.k) && (kept[it.k] ?? 0) < (earned[it.k] ?? 0);
     const ok =
-      (reading || shop) &&
+      typeof it.k === "string" &&
+      it.k in ORNAMENTS &&
+      ornamentUnlocked(it.k as OrnamentKind, days) &&
       Number.isInteger(it.a) &&
       it.a >= 0 &&
       it.a < ANCHORS.length &&
       !used.has(it.a);
-    if (ok) {
-      used.add(it.a);
-      if (isShopKind(it.k)) kept[it.k] = (kept[it.k] ?? 0) + 1;
-    }
+    if (ok) used.add(it.a);
     return ok;
   });
   const color = r.color && r.color in LIGHT_COLORS && has(days, LIGHT_COLORS[r.color]) ? r.color : "champagne";

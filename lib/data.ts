@@ -6,7 +6,7 @@ import type { PrayerSet } from "@/content/prayers";
 import { FEAST_DATE } from "@/content/feastQuiz";
 import { hasBig, prayXp, repsOf } from "@/lib/voice/accumulator";
 import type { TreeState } from "@/lib/tree";
-import { demoEarn, shopOpen, tally, type Earned, type ShopKind } from "@/lib/treeShop";
+import { applyHelp, helpOpen, isItemKind, item, type DioceseTree, type ItemKind } from "@/lib/dioceseTree";
 import type { BonusKey, PieceKey, VillageLayout } from "@/lib/village/layout";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -95,7 +95,6 @@ export async function addChild(nickname: string, avatar_key: string, lang: Lang,
 export async function removeChild(id: string) {
   if (!supabase) {
     localStorage.removeItem(`tree-${id}`);
-    localStorage.removeItem(`earned-${id}`);
     localStorage.removeItem(progressKey(id));
     return writeLocal(readLocal().filter((c) => c.id !== id));
   }
@@ -144,28 +143,56 @@ export async function saveTree(childId: string, state: TreeState) {
   if (error) throw error;
 }
 
-/** Shop items earned so far, and how many today (Kerala date). */
-export async function loadEarned(childId: string): Promise<Earned> {
+/** The diocese of a demo child: parish -> meghala -> diocese. */
+function demoDiocese(child: Child) {
+  const meghala = DEMO_REGIONS.parishes.find((p) => p.id === child.parish_id)?.parent;
+  const dio = DEMO_REGIONS.meghalas.find((m) => m.id === meghala)?.parent;
+  return DEMO_REGIONS.dioceses.find((d) => d.id === dio) ?? null;
+}
+type DemoTree = DioceseTree & { by: string[]; last: Record<string, number> }; // helper ids; last help per child:kind (ms)
+const demoTreeKey = (dioceseId: string) => `dtree-${dioceseId}`;
+
+/** The child's diocese tree, or null when the child has no parish (so no diocese) yet. */
+export async function loadDioceseTree(child: Child): Promise<DioceseTree | null> {
   if (!supabase) {
-    const rows = JSON.parse(localStorage.getItem(`earned-${childId}`) ?? "[]");
-    return tally(rows, localDate(now(), DEFAULT_CAMPAIGN.tz));
+    const d = demoDiocese(child);
+    if (!d) return null;
+    const t: DemoTree | null = JSON.parse(localStorage.getItem(demoTreeKey(d.id)) ?? "null");
+    return { name: d.name, items: t?.items ?? {}, placed: t?.placed ?? [], helpers: t?.by.length ?? 0 };
   }
-  const c = await getCampaign();
-  const { data, error } = await supabase.from("tree_earned").select("kind, earned_on").eq("child_id", childId).eq("campaign_id", c.id);
-  // Client shipped before migration 027: no table yet. Safe, as the old save_tree rejects shop kinds, so no saved tree holds one.
-  if (error?.code === "PGRST205" || error?.code === "42P01") return { counts: {}, today: 0 };
+  const { data, error } = await supabase.rpc("diocese_tree", { p_child: child.id });
   if (error) throw error;
-  return tally(data.map((r) => ({ kind: r.kind, on: r.earned_on })), localDate(now(), c.tz));
+  const r = data as { name: string | null; items?: { kind: string; progress: number; done: number }[]; placed?: string[]; helpers?: number };
+  if (!r.name) return null;
+  return {
+    name: r.name,
+    items: Object.fromEntries((r.items ?? []).filter((i) => isItemKind(i.kind)).map((i) => [i.kind, { progress: i.progress, done: i.done }])),
+    placed: (r.placed ?? []).filter(isItemKind),
+    helpers: r.helpers ?? 0,
+  };
 }
 
-/** The database checks the shop is open and the daily limit; the demo copy mirrors it. */
-export async function earnItem(childId: string, kind: ShopKind) {
+/**
+ * One help on one item: 10 voiced prayers or 1 game. Returns whether an item was finished (hung or a light string added).
+ * Errors carry the server's message: "closed", "too fast", "no diocese". The demo copy mirrors the server's checks.
+ */
+export async function helpTree(child: Child, kind: ItemKind): Promise<boolean> {
   if (!supabase) {
-    const rows = JSON.parse(localStorage.getItem(`earned-${childId}`) ?? "[]");
-    return localStorage.setItem(`earned-${childId}`, JSON.stringify(demoEarn(rows, kind, localDate(now(), DEFAULT_CAMPAIGN.tz), shopOpen())));
+    const d = demoDiocese(child);
+    if (!d) throw new Error("no diocese");
+    if (!helpOpen()) throw new Error("closed");
+    const key = demoTreeKey(d.id);
+    const t: DemoTree = JSON.parse(localStorage.getItem(key) ?? "null") ?? { name: d.name, items: {}, placed: [], helpers: 0, by: [], last: {} };
+    const at = Date.now();
+    if (at - (t.last[`${child.id}:${kind}`] ?? 0) < item(kind).gapS * 1000) throw new Error("too fast");
+    const r = applyHelp(t, kind);
+    const by = t.by.includes(child.id) ? t.by : [...t.by, child.id];
+    localStorage.setItem(key, JSON.stringify({ ...r.tree, by, helpers: by.length, last: { ...t.last, [`${child.id}:${kind}`]: at } }));
+    return r.placed;
   }
-  const { error } = await supabase.rpc("earn_tree_item", { p_child: childId, p_kind: kind });
-  if (error) throw error;
+  const { data, error } = await supabase.rpc("help_tree", { p_child: child.id, p_kind: kind });
+  if (error) throw new Error(error.message);
+  return !!(data as { placed?: boolean } | null)?.placed;
 }
 
 export async function signOut() {
