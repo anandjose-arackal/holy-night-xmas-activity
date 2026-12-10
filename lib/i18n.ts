@@ -503,7 +503,7 @@ const ml: typeof en = {
   profile: "പ്രൊഫൈൽ",
   back: "തിരികെ",
   skip: "Skip",
-  next: "Next",
+  next: "അടുത്തത്",
   today: "ഇന്ന്",
   opensOn: "തുറക്കുന്നത്",
   treasure: "നിധി",
