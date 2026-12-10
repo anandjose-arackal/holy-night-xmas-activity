@@ -7,13 +7,13 @@ import * as THREE from "three";
 import {
   ANCHORS,
   FEATURES,
-  ORNAMENTS,
+  DECOR,
   TIERS,
   TREE_TOP,
   has,
   nearestFree,
   spiral,
-  type OrnamentKind,
+  type DecorKind,
   type Shape,
   type TreeState,
 } from "@/lib/tree";
@@ -110,7 +110,7 @@ function Lights({ pts, color, on, night }: { pts: V3[]; color: keyof typeof BULB
   });
   return (
     <>
-      <instancedMesh ref={ref} args={[bulbGeo, mat, pts.length]} />
+      <instancedMesh key={pts.length} ref={ref} args={[bulbGeo, mat, pts.length]} />
       {on && <pointLight position={[0, 2.2, 1.6]} color={BULB_COLORS[color][0]} intensity={night ? 22 : 10} distance={night ? 10 : 7} decay={1.5} />}
       {/* At night each bulb gets a soft halo so the tree sparkles against the dark */}
       {on && night && pts.map((p, i) => <Glow key={i} p={p} size={0.55} color={BULB_COLORS[color][i % BULB_COLORS[color].length]} opacity={0.75} />)}
@@ -199,19 +199,25 @@ function OrnamentShape({ shape, mat }: { shape: Shape; mat: THREE.Material }) {
 }
 
 /** Baubles with a model; the other ornaments are drawn. */
-const BAUBLES: Partial<Record<OrnamentKind, string>> = { red: asset("/models/ball-red.glb"), gold: asset("/models/ball-gold.glb"), green: asset("/models/ball-green.glb") };
+const BAUBLES: Partial<Record<DecorKind, string>> = { red: asset("/models/ball-red.glb"), gold: asset("/models/ball-gold.glb"), green: asset("/models/ball-green.glb") };
 
-/** One bauble model, scaled to the drawn bauble's size (0.24 across) and centred on the hook point. */
-function Bauble({ url }: { url: string }) {
+/** One ornament model, scaled to `across` (a bauble is 0.26) and centred on the hook point; `tint` recolours it. */
+function Bauble({ url, across = 0.26, tint }: { url: string; across?: number; tint?: string }) {
   const { scene } = useGLTF(url);
   const fit = useMemo(() => {
-    const obj = scene.clone(); // up to 80 on one tree: each needs its own copy
+    const obj = scene.clone(); // many on one tree: each needs its own copy (geometry and materials stay shared)
+    if (tint) {
+      const mat = new THREE.MeshStandardMaterial({ color: tint, metalness: 0.7, roughness: 0.3 });
+      obj.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = mat;
+      });
+    }
     const box = new THREE.Box3().setFromObject(obj);
     const size = box.getSize(new THREE.Vector3());
-    const s = 0.26 / (Math.max(size.x, size.y, size.z) || 1);
+    const s = across / (Math.max(size.x, size.y, size.z) || 1);
     const c = box.getCenter(new THREE.Vector3());
     return { obj, s, p: [-c.x * s, -c.y * s, -c.z * s] as V3 };
-  }, [scene]);
+  }, [scene, across, tint]);
   return (
     <group scale={fit.s} position={fit.p}>
       <primitive object={fit.obj} />
@@ -219,16 +225,17 @@ function Bauble({ url }: { url: string }) {
   );
 }
 
-function Ornament({ kind, at, ghost, selected, onDown }: { kind: OrnamentKind; at: V3; ghost?: boolean; selected?: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void }) {
+function Ornament({ kind, at, ghost, selected, onDown }: { kind: DecorKind; at: V3; ghost?: boolean; selected?: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void }) {
   const [x, y, z] = at;
-  const o = ORNAMENTS[kind];
+  const o = DECOR[kind];
+  const model = BAUBLES[kind] ?? (o.model && asset(o.model));
   return (
     <group position={[x, y, z]} rotation-y={Math.atan2(x, z)} onPointerDown={onDown}>
       <mesh geometry={G.cyl} material={M.gold} position-y={0.17} scale={[0.006, 0.12, 0.006]} />
-      {BAUBLES[kind] && !ghost ? (
+      {model && !ghost ? (
         // Its own fallback: while the model loads, the drawn bauble shows instead of the whole scene blanking.
         <Suspense fallback={<OrnamentShape shape={o.shape} mat={ornMat(o.color)} />}>
-          <Bauble url={BAUBLES[kind]} />
+          <Bauble url={model} across={o.size} tint={o.tint} />
         </Suspense>
       ) : (
         <OrnamentShape shape={o.shape} mat={ghost ? ghostMat : ornMat(o.color)} />
@@ -249,15 +256,21 @@ type Props = {
   night: boolean;
   editing: boolean;
   selected: number;
-  preview: { anchor: number; kind: OrnamentKind } | null;
+  preview: { anchor: number; kind: DecorKind } | null;
   sparkles: boolean;
   onApi: (patch: Partial<WorldApi>) => void;
   onPick: () => void;
   onTap: (anchor: number) => void;
   onOrnamentDown: (anchor: number, e: PointerEvent) => void;
+  /** false: a drag on the branches does not turn the tree (the page has its own orbit controls). */
+  spinnable?: boolean;
+  /** Hanging spots to use instead of ANCHORS (the diocese tree); state.items[].a indexes this list. */
+  spotList?: V3[];
+  /** Light bulbs to show, lit, instead of the ones unlocked by days (the diocese tree); 0 = none. */
+  bulbs?: number;
 };
 
-export function ChristmasTree({ position, scale, state, days, christmas, night, editing, selected, preview, sparkles, onApi, onPick, onTap, onOrnamentDown }: Props) {
+export function ChristmasTree({ position, scale, state, days, christmas, night, editing, selected, preview, sparkles, onApi, onPick, onTap, onOrnamentDown, spinnable = true, spotList = ANCHORS, bulbs }: Props) {
   const root = useRef<THREE.Group>(null);
   const foliage = useRef<THREE.Group>(null);
   const topper = useRef<THREE.Group>(null);
@@ -265,7 +278,7 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
   const used = useMemo(() => new Set(state?.items.map((i) => i.a) ?? []), [state]);
 
   // Hanging points, lights and garland start on the cone outline of lib/tree and are moved onto the model's branches.
-  const [surface, setSurface] = useState<{ anchors: V3[]; lights: Record<18 | 54, V3[]>; garland: V3[] } | null>(null);
+  const [onto, setOnto] = useState<((pts: V3[], out: number) => V3[]) | null>(null);
   useLayoutEffect(() => {
     const r = root.current!;
     const f = foliage.current!;
@@ -300,13 +313,10 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
         const k = (rad * 0.92 + out) / (Math.hypot(x, z) || 1); // just inside the outermost needle tips
         return [x * k, y, z * k];
       });
-    setSurface({
-      anchors: onto(ANCHORS, 0.05),
-      lights: { 18: onto(spiral(18, 5.5, 0.4, 0), 0.07), 54: onto(spiral(54, 5.5, 0.4, 0), 0.07) },
-      garland: onto(spiral(60, 3.5, 2.2, 0), 0.03),
-    });
+    setOnto(() => onto);
   }, []);
-  const anchors = surface?.anchors ?? ANCHORS;
+  const anchors = useMemo(() => (onto ? onto(spotList, 0.05) : spotList), [onto, spotList]);
+  const garland = useMemo(() => onto?.(spiral(60, 3.5, 2.2, 0), 0.03), [onto]);
 
   // Screen point -> nearest free anchor, for drag and drop from the ornament tray.
   useEffect(() => {
@@ -329,9 +339,10 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
     if (topper.current && motion.on) topper.current.rotation.y = Math.sin(clock.elapsedTime * 0.6) * 0.4;
   });
 
-  const lightsUnlocked = has(days, FEATURES.lights) || christmas;
-  const lightsOn = (state?.lights ?? false) || christmas;
-  const bulbCount = has(days, FEATURES.lightString) || christmas ? 54 : 18;
+  const lightsUnlocked = bulbs !== undefined ? bulbs > 0 : has(days, FEATURES.lights) || christmas;
+  const lightsOn = bulbs !== undefined || (state?.lights ?? false) || christmas;
+  const bulbCount = bulbs ?? (has(days, FEATURES.lightString) || christmas ? 54 : 18);
+  const bulbPts = useMemo(() => onto?.(spiral(bulbCount, 5.5, 0.4, 0), 0.07), [onto, bulbCount]);
   const showTopper = has(days, FEATURES.topper) || christmas;
 
   // The view of the painting is fixed, so while decorating a sideways drag on the branches turns the tree instead.
@@ -372,7 +383,7 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
       )}
 
       <Pick onPick={editing ? undefined : onPick}>
-        <group ref={foliage} onClick={editing ? foliageClick : undefined} onPointerDown={editing ? spin : undefined}>
+        <group ref={foliage} onClick={editing ? foliageClick : undefined} onPointerDown={editing && spinnable ? spin : undefined}>
           {PIECES.tree.glb ? (
             <group>
               <Model url={PIECES.tree.glb} height={TREE_TOP} />
@@ -389,8 +400,8 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
         </group>
       </Pick>
 
-      {surface && has(days, FEATURES.garland) && <Garland pts={surface.garland} />}
-      {surface && lightsUnlocked && <Lights pts={surface.lights[bulbCount]} color={state?.color ?? "champagne"} on={lightsOn} night={night} />}
+      {garland && has(days, FEATURES.garland) && <Garland pts={garland} />}
+      {bulbPts && lightsUnlocked && <Lights pts={bulbPts} color={state?.color ?? "champagne"} on={lightsOn} night={night} />}
 
       {state?.items.map((it) => (
         <Ornament

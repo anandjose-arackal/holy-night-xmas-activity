@@ -15,6 +15,7 @@ import { STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { avatars, parch, pill, redBtn, tag } from "@/lib/ui";
+import { treeVisible } from "@/lib/dioceseTree";
 import { useChild } from "@/lib/useChild";
 import { PIECES, rewardForDay } from "@/lib/village/layout";
 
@@ -138,6 +139,11 @@ export default function Home() {
               📜 {t.certButton}
             </button>
           </section>
+        )}
+        {treeVisible(campaign) && (
+          <Link href="/tree" className={redBtn}>
+            🎄 {t.treeLink}
+          </Link>
         )}
         {cert && prog && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
 

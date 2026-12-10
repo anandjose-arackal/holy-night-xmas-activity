@@ -21,13 +21,15 @@ const MIC_ERR: Record<VoiceError, keyof T> = {
   unknown: "micUnknown",
 };
 
-export function PrayerSheet({ set, t, lang, onSave, onClose }: {
+export function PrayerSheet({ set, t, lang, onSave, onClose, voiceOnly = false }: {
   set: PrayerSet;
   t: T;
   lang: Lang;
   /** Saves the prayer; speechSeconds is null for a manual "I prayed". Resolves once the server confirmed. */
   onSave: (speechSeconds: number | null) => Promise<void>;
   onClose: () => void;
+  /** Diocese tree: voice only (no manual "I prayed") and no XP. */
+  voiceOnly?: boolean;
 }) {
   const required = needMs(set);
   const [save, setSave] = useState<{ state: "idle" | "saving" | "saved" | "failed"; secs: number | null }>({ state: "idle", secs: null });
@@ -113,7 +115,7 @@ export function PrayerSheet({ set, t, lang, onSave, onClose }: {
               <CheckIcon width={28} height={28} strokeWidth={3} /> {t.prayFinished}
             </p>
             {save.state === "saving" && <p className="text-ink-soft">{t.praySaving}</p>}
-            {save.state === "saved" && <p className={`${xpPill} text-xl`}>+{prayXp(set, save.secs != null)} XP</p>}
+            {save.state === "saved" && !voiceOnly && <p className={`${xpPill} text-xl`}>+{prayXp(set, save.secs != null)} XP</p>}
             {save.state === "failed" && (
               <>
                 <p role="alert" className="font-semibold text-crimson-dark">{t.error}</p>
@@ -176,7 +178,7 @@ export function PrayerSheet({ set, t, lang, onSave, onClose }: {
                 </button>
               )}
             </div>
-            {(v.status === "error" || v.status === "timeout") && (
+            {!voiceOnly && (v.status === "error" || v.status === "timeout") && (
               <button type="button" className={`${pill} min-h-12 text-lg`} onClick={() => { v.stop(); doSave(null); }}>
                 {t.prayManual} · +{prayXp(set, false)} XP
               </button>

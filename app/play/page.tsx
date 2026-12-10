@@ -11,7 +11,7 @@ import { LoadingScreen } from "@/components/world/Loading";
 import { OrnamentIcon } from "@/components/world/OrnamentIcon";
 import type { Pickable, View, WorldApi } from "@/components/world/World";
 import { missions } from "@/content/missions";
-import { type FullProgress, loadProgress, loadTree, saveTree, saveVillage, setChildLang, upgradePiece } from "@/lib/data";
+import { type FullProgress, loadProgress, saveVillage, setChildLang, upgradePiece } from "@/lib/data";
 import { REAL_DAYS, TRIAL_DAYS, dayLabel, isChristmas, isChristmasEve, isTrial, openDate, todayDay } from "@/lib/game/unlock";
 import { MAX_LEVEL, balance, canUpgrade, earned, massGifts, nextUpgrade, pieceLevel } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
@@ -22,16 +22,16 @@ import {
   FEATURES,
   has,
   ornamentUnlocked,
-  sanitize,
   type LightColor,
-  type OrnamentKind,
-  type TreeState,
+  type DecorKind,
 } from "@/lib/tree";
 import { shareBlob } from "@/lib/shareImage";
 import { pill, redBtn } from "@/lib/ui";
 import { CloseIcon, HomeIcon, PencilIcon, ShareIcon, SpeakerIcon, XpPill, roundBtn } from "@/components/day";
 import { play, setMuted, useMuted } from "@/lib/sound";
 import { useChild } from "@/lib/useChild";
+import { treeVisible } from "@/lib/dioceseTree";
+import { useTreeEditor } from "@/lib/useTreeEditor";
 import {
   PIECES,
   STABLE_PARTS,
@@ -53,7 +53,7 @@ type Panel = { t: "stable" | "star" } | { t: "reward"; day: number } | { t: "pie
 // On Christmas the Holy Family stands in the stable for everyone, placed or not.
 const HOLY: PieceKey[] = ["manger", "mary", "joseph", "baby"];
 
-type Drag = { kind?: OrnamentKind; from?: number; x0: number; y0: number; moved: boolean; preview: number };
+type Drag = { kind?: DecorKind; from?: number; x0: number; y0: number; moved: boolean; preview: number };
 
 const browser = typeof window !== "undefined";
 const chip = "inline-flex min-h-11 items-center justify-center rounded-full border-2 border-rim bg-white/70 px-4 text-sm font-semibold text-ink transition active:scale-95 disabled:opacity-40";
@@ -102,16 +102,12 @@ export default function Play() {
   const [reducedMotion] = useState(() => browser && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   // ----- Christmas tree -----
-  const [tree, setTree] = useState<TreeState | null>(null);
-  const [history, setHistory] = useState<TreeState[]>([]);
-  const dirty = useRef(false);
-  const [save, setSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [armed, setArmed] = useState<OrnamentKind | null>(null);
+  const [armed, setArmed] = useState<DecorKind | null>(null);
   const [selected, setSelected] = useState(-1);
   const drag = useRef<Drag | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [preview, setPreview] = useState<{ anchor: number; kind: OrnamentKind } | null>(null);
-  const [ghost, setGhost] = useState<{ x: number; y: number; kind: OrnamentKind } | null>(null);
+  const [preview, setPreview] = useState<{ anchor: number; kind: DecorKind } | null>(null);
+  const [ghost, setGhost] = useState<{ x: number; y: number; kind: DecorKind } | null>(null);
   const [finaleSeen, setFinaleSeen] = useState(() => (browser ? localStorage.getItem("finale") : null));
   const setApi = useCallback((patch: Partial<WorldApi>) => {
     Object.assign(api.current, patch);
@@ -125,7 +121,7 @@ export default function Play() {
   const christmasNow = !!ctx && isChristmas(ctx.campaign);
   useEffect(() => {
     if (!child) return;
-    loadProgress(child).then(async (p) => {
+    loadProgress(child).then((p) => {
       setProg(p);
       const unlocked = new Set<PieceKey>([...visibleWorld(p.taskDays, christmasNow), ...p.bonus, ...massGifts(p.massOnTimeDays)]);
       const l = sanitizeLayout(p.layout, unlocked);
@@ -135,17 +131,12 @@ export default function Play() {
         layoutDirty.current = true;
       }
       setLayout(l);
-      // A failed load leaves the tree unset (nothing to save over), never an empty tree that would replace the saved one.
-      try {
-        setTree(sanitize(await loadTree(child.id), p.readDays));
-      } catch {
-        setSave("error");
-      }
     });
   }, [child, christmasNow, placeKey]);
+  const { tree, save, change, place, undo, canUndo, persist } = useTreeEditor(child, prog?.readDays);
   // Saves wait 0.7 s after the last change; one still waiting when the page closes runs then, never dropped.
-  const pendingSaves = useRef<{ village?: () => void; tree?: () => void }>({});
-  useEffect(() => () => Object.values(pendingSaves.current).forEach((run) => run?.()), []);
+  const pendingSaves = useRef<{ village?: () => void }>({});
+  useEffect(() => () => pendingSaves.current.village?.(), []);
   const [villageError, setVillageError] = useState(false);
   useEffect(() => {
     if (!child || !layoutDirty.current) return;
@@ -165,45 +156,8 @@ export default function Play() {
     setLayout((l) => ({ ...l, [k]: { ...l[k], [key]: at } }));
   }, []);
 
-  const persist = useCallback(
-    (state: TreeState) => {
-      if (!child) return;
-      setSave("saving");
-      saveTree(child.id, state).then(
-        () => setSave("saved"),
-        () => setSave("error"), // never show "saved" for a write that did not land
-      );
-    },
-    [child],
-  );
-  useEffect(() => {
-    if (!tree || !dirty.current) return;
-    const run = () => {
-      pendingSaves.current.tree = undefined;
-      persist(tree);
-    };
-    pendingSaves.current.tree = run;
-    const id = setTimeout(run, 700);
-    return () => clearTimeout(id);
-  }, [tree, persist]);
-
-  const change = useCallback(
-    (next: (s: TreeState) => TreeState) => {
-      if (!tree) return;
-      setHistory((h) => [...h.slice(-29), tree]);
-      dirty.current = true;
-      setTree(next(tree));
-    },
-    [tree],
-  );
-  const place = useCallback(
-    (k: OrnamentKind, a: number) =>
-      change((s) => (a < 0 || s.items.length >= MAX_ORNAMENTS || s.items.some((i) => i.a === a) ? s : { ...s, items: [...s.items, { k, a }] })),
-    [change],
-  );
-
   // Drag and drop: from the tray (kind) or an ornament already on the tree (from). One pointer listener serves both.
-  const startDrag = useCallback((e: { clientX: number; clientY: number }, d: { kind?: OrnamentKind; from?: number }) => {
+  const startDrag = useCallback((e: { clientX: number; clientY: number }, d: { kind?: DecorKind; from?: number }) => {
     drag.current = { ...d, x0: e.clientX, y0: e.clientY, moved: false, preview: -1 };
     setDragging(true);
   }, []);
@@ -402,6 +356,11 @@ export default function Play() {
             <Link href="/treasure" className={`${pill} min-w-0 flex-1 px-3!`}>
               {t.treasure}
             </Link>
+            {treeVisible(campaign) && (
+              <Link href="/tree" aria-label={t.treeLink} title={t.treeLink} className={roundBtn}>
+                🎄
+              </Link>
+            )}
           </nav>
         )}
       </div>
@@ -585,14 +544,10 @@ export default function Play() {
             <button
               type="button"
               className={chip}
-              disabled={!history.length}
+              disabled={!canUndo}
               onClick={() => {
-                const prev = history.at(-1);
-                if (!prev) return;
-                setHistory((h) => h.slice(0, -1));
-                dirty.current = true;
                 setSelected(-1);
-                setTree(prev);
+                undo();
               }}
             >
               {t.undo}

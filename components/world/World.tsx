@@ -8,7 +8,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import type { MapControls as MapControlsImpl } from "three-stdlib";
-import type { OrnamentKind, TreeState } from "@/lib/tree";
+import type { DecorKind, TreeState } from "@/lib/tree";
 import { TREE_TOP } from "@/lib/tree";
 import { PAINTINGS, PIECES, type PaintingKey, type PieceKey, type Spot, type VillageLayout } from "@/lib/village/layout";
 import { canvasBlob } from "@/lib/shareImage";
@@ -231,7 +231,7 @@ type Props = {
   controlsEnabled: boolean;
   tree: TreeState | null;
   selected: number;
-  preview: { anchor: number; kind: OrnamentKind } | null;
+  preview: { anchor: number; kind: DecorKind } | null;
   onApi: (patch: Partial<WorldApi>) => void;
   onPick: (what: Pickable) => void;
   onMove: (key: PieceKey, at: [number, number, number], painting: PaintingKey) => void;

@@ -31,6 +31,18 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["-e", "require('child_process').spawn('npx next dev -p 3025', { stdio: 'inherit', shell: true, env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', NEXT_PUBLIC_FAKE_DATE: '2026-12-25', NEXT_DIST_DIR: '.next-preview' } })"],
       "port": 3025
+    },
+    {
+      "name": "xmas-days",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "require('child_process').spawn('npx next dev -p 3011', { stdio: 'inherit', shell: true, env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', NEXT_PUBLIC_FAKE_DATE: process.env.DAYS_DATE || '2026-12-19', NEXT_DIST_DIR: '.next-days' } })"],
+      "port": 3011
+    },
+    {
+      "name": "xmas-tree",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "require('child_process').spawn('npx next dev -p 3019', { stdio: 'inherit', shell: true, env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_ANON_KEY: '', NEXT_PUBLIC_FAKE_DATE: '2026-12-19', NEXT_DIST_DIR: '.next-preview' } })"],
+      "port": 3019
     }
   ]
 }

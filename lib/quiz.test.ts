@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { missions } from "../content/missions.ts";
-import { makeQuiz } from "./quiz.ts";
+import { makeQuiz, makeScramble } from "./quiz.ts";
 
 test("hides the longest word and keeps the rest of the verse", () => {
   const q = makeQuiz("Mary gave birth to her firstborn son.", ["The shepherds hurried to Bethlehem", "angels sang glory"], 1)!;
@@ -63,4 +63,16 @@ test("each Gospel quiz pick is a whole word once in its verse, with 4 distinct c
       assert.equal(new Set(quiz.options).size, 4, `day ${day}: ${quiz.options}`);
     }
   }
+});
+
+test("scramble cuts one sentence into at most 6 tiles, shuffled", () => {
+  const s = makeScramble("Do not be afraid; for see, I am bringing you good news of great joy for all the people.", 3)!;
+  assert.equal(s.tiles.join(" "), "Do not be afraid;");
+  assert.ok(s.order.some((x, i) => x !== i));
+  const long = makeScramble("For God so loved the world that he gave his only Son, so that everyone who believes in him may not perish.", 1)!;
+  assert.equal(long.tiles.length, 6);
+  assert.equal(long.tiles.join(" "), "For God so loved the world that he gave his");
+  assert.deepEqual([...long.order].sort(), [0, 1, 2, 3, 4, 5]);
+  assert.equal(makeScramble("Rejoice!", 1), null);
+  for (const m of missions) for (const l of ["en", "ml"] as const) assert.ok(makeScramble(m[l].verse, m.day), `day ${m.day} ${l}`);
 });

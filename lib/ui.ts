@@ -15,6 +15,9 @@ export const redBtn =
   "inline-flex min-h-13 items-center justify-center gap-2 rounded-full border-[3px] border-rim bg-gradient-to-b from-[#d8333a] to-crimson-dark px-6 font-display text-xl font-bold text-white shadow-[0_4px_0_#5a0e12,0_8px_16px_rgba(90,14,18,0.35)] transition active:translate-y-0.5 active:shadow-[0_2px_0_#5a0e12] disabled:opacity-50";
 export const field =
   "flex min-h-13 items-center gap-3 rounded-2xl border border-[#e4cfa4] bg-[#fffaf0] px-4 text-ink shadow-[inset_0_2px_4px_rgba(60,30,5,0.08)] focus-within:border-crimson focus-within:ring-2 focus-within:ring-crimson/30";
+/** Parchment bottom sheet over a full-screen scene (the diocese tree). */
+export const sheet =
+  "pointer-events-auto mx-auto flex w-full max-w-md flex-col gap-3 rounded-t-[1.75rem] border-x-[3px] border-t-[3px] border-rim bg-gradient-to-b from-parchment to-parchment-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink shadow-2xl";
 /** Cream button or label with a gold edge, as on the treasure and leaderboard screens. */
 export const pill =
   "inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full border-[3px] border-[#f5c542] bg-gradient-to-b from-[#fffaf0] to-[#f3dfae] px-4 font-display font-bold text-crimson-dark shadow-[0_3px_0_#c99a3b,0_6px_12px_rgba(60,30,5,0.25)] transition active:translate-y-0.5";
