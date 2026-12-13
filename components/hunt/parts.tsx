@@ -30,6 +30,10 @@ export function HuntShell({ children, className = "" }: { children: ReactNode; c
           />
         ))}
       </div>
+      {/* Christmas garland across the top of every hunt screen */}
+      <div aria-hidden className="pointer-events-none -mx-4 -mt-1 mb-1 flex justify-center">
+        <img src={art("decorations/garland")} alt="" width={1400} height={349} className="w-full max-w-2xl drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
+      </div>
       {children}
     </main>
   );
