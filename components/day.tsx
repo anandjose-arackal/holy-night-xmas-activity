@@ -81,7 +81,7 @@ export function TabBar({ current }: { current: (typeof TABS)[number]["key"] }) {
   const { t } = useT();
   return (
     <>
-    <div aria-hidden className="h-[calc(5.5rem+env(safe-area-inset-bottom))] shrink-0" />
+    <div aria-hidden data-tabbar className="h-[calc(5.5rem+env(safe-area-inset-bottom))] shrink-0" />
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
     <nav className="pointer-events-auto mx-auto flex w-full max-w-md gap-1 rounded-[1.75rem] border-[3px] border-rim bg-gradient-to-b from-[#24478f] to-[#0f2556] p-1.5 shadow-[0_8px_24px_rgba(10,20,50,0.45)]">
       {TABS.map(({ href, key, Icon }) => {

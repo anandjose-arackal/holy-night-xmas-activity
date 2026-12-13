@@ -31,14 +31,12 @@ export function HuntShell({ children, className = "" }: { children: ReactNode; c
         ))}
       </div>
       {/* Christmas garland across the top of every hunt screen */}
-      <div aria-hidden className="pointer-events-none -mx-4 -mt-1 mb-1 flex justify-center">
+      <div aria-hidden className="pointer-events-none -mx-4 mt-[calc(-0.75rem_-_min(100vw,42rem)*349/1400*0.3)] mb-1 flex justify-center">
         <img src={art("decorations/garland")} alt="" width={1400} height={349} className="w-full max-w-2xl drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
       </div>
       {children}
-      {/* Snowy village with gifts and the church along the bottom, after the content (never over a button) */}
-      <div aria-hidden className="pointer-events-none -mx-4 -mb-4 mt-auto flex justify-center pt-4">
-        <img src={art("decorations/snow-village")} alt="" width={1400} height={276} className="w-full max-w-3xl" />
-      </div>
+      {/* room at the end for the snowy village (components/SnowFooter.tsx), so no content ends under it */}
+      <div aria-hidden className="aspect-[1400/276] w-full max-w-2xl shrink-0 self-center" />
     </main>
   );
 }
