@@ -35,6 +35,10 @@ export function HuntShell({ children, className = "" }: { children: ReactNode; c
         <img src={art("decorations/garland")} alt="" width={1400} height={349} className="w-full max-w-2xl drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
       </div>
       {children}
+      {/* Snowy village with gifts and the church along the bottom, after the content (never over a button) */}
+      <div aria-hidden className="pointer-events-none -mx-4 -mb-4 mt-auto flex justify-center pt-4">
+        <img src={art("decorations/snow-village")} alt="" width={1400} height={276} className="w-full max-w-3xl" />
+      </div>
     </main>
   );
 }
