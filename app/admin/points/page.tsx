@@ -142,7 +142,8 @@ function Breakdown({ r }: { r: AdminRow }) {
   const bonuses = STREAK_BONUS.filter(([n]) => run >= n);
   const bonus = r.xp - stepTotal - missions; // what score() added for the streak
   const dayTotals = days.map((d) => cell(d, () => true) + (r.doneDays.includes(d) ? 20 : 0));
-  const hasOther = stepXp.some((s) => !known.includes(s.step) && !s.step.startsWith("share"));
+  const other = (s: string) => !known.includes(s) && !s.startsWith("share") && !s.startsWith("hunt:");
+  const hasOther = stepXp.some((s) => other(s.step));
 
   if (!days.length) return <p className="px-2 pb-3 text-sm text-slate-500">No steps or missions yet.</p>;
   return (
@@ -151,7 +152,7 @@ function Breakdown({ r }: { r: AdminRow }) {
         <table className="w-full border-collapse text-sm whitespace-nowrap">
           <thead>
             <tr>
-              {["Day", "Mission", "Read", "Mass", "Story", "Prayer", "Shares", "Gift chest", ...(hasOther ? ["Other"] : []), "Day total"].map((c) => (
+              {["Day", "Mission", "Read", "Mass", "Story", "Prayer", "Shares", "Gift chest", "Treasure hunt", ...(hasOther ? ["Other"] : []), "Day total"].map((c) => (
                 <th key={c} className="border-b border-slate-200 p-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">{c}</th>
               ))}
             </tr>
@@ -170,7 +171,8 @@ function Breakdown({ r }: { r: AdminRow }) {
                   <td className="p-2 text-center">{cell(d, (s) => s === "pray") || "–"}</td>
                   <td className="p-2 text-center">{shares.length ? <>{shares.reduce((n, s) => n + s.xp, 0)}<Note>{shares.length} × 20</Note></> : "–"}</td>
                   <td className="p-2 text-center">{cell(d, (s) => s === "chest") || "–"}</td>
-                  {hasOther &&<td className="p-2 text-center">{cell(d, (s) => !known.includes(s) && !s.startsWith("share")) || "–"}</td>}
+                  <td className="p-2 text-center">{cell(d, (s) => s.startsWith("hunt:")) || "–"}</td>
+                  {hasOther && <td className="p-2 text-center">{cell(d, other) || "–"}</td>}
                   <td className="p-2 text-center font-bold">{dayTotals[i]}</td>
                 </tr>
               );

@@ -4,6 +4,7 @@ import { type Campaign, DEFAULT_CAMPAIGN, isOpen, TRIAL_DAYS, localDate, now, op
 import { MASS_HOME, SHARES_A_DAY, SHARE_XP, XP, canBuy, canUpgrade, earned, nextUpgrade, type Progress, type Step, type Upgrade } from "@/lib/game/xp";
 import type { PrayerSet } from "@/content/prayers";
 import { FEAST_DATE } from "@/content/feastQuiz";
+import { huntStep, type HuntView } from "@/lib/hunt";
 import { hasBig, prayXp, repsOf } from "@/lib/voice/accumulator";
 import type { TreeState } from "@/lib/tree";
 import { applyHelp, helpOpen, isItemKind, item, type DioceseTree, type ItemKind } from "@/lib/dioceseTree";
@@ -233,6 +234,8 @@ type LocalProgress = {
   chests: Record<number, number>;
   /** Feast quiz XP once paid (null: not played). */
   feast: number | null;
+  /** Treasure Hunt XP by step, demo mode only (the server keeps the plays). */
+  hunt: Record<string, number>;
   layout: unknown;
 };
 const progressKey = (id: string) => `progress-${id}`;
@@ -250,6 +253,7 @@ const readProgress = (id: string): LocalProgress => ({
   upgrades: [],
   chests: {},
   feast: null,
+  hunt: {},
   layout: null,
   ...JSON.parse(localStorage.getItem(progressKey(id)) ?? "{}"),
 });
@@ -280,6 +284,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
       upgrades: p.upgrades,
       chestXp: p.chests,
       feastXp: p.feast ?? 0,
+      huntXp: p.hunt,
       layout: p.layout,
       xpFrom,
     };
@@ -313,6 +318,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     upgrades: bonus.map((b) => b.item as string).filter((i): i is Upgrade => /^up[23]:/.test(i)),
     chestXp: xpOf("chest"),
     feastXp: steps.filter((x) => x.step === "feast").reduce((n, x) => n + (x.xp ?? 0), 0),
+    huntXp: Object.fromEntries(steps.filter((x) => x.step.startsWith("hunt:") && x.day >= xpFrom).map((x) => [x.step, x.xp ?? 0])),
     layout: layout[0]?.data ?? null,
     xpFrom,
   };
@@ -424,6 +430,33 @@ export async function recordFeastQuiz(id: string, xp: number): Promise<number> {
   const { data, error } = await supabase.rpc("record_feast_quiz", { p_child: id, p_xp: xp });
   if (error) throw error;
   return data as number;
+}
+
+/**
+ * Bible Treasure Hunt (app/api/hunt): "state" loads today's challenge, "reveal" opens question q's next clue,
+ * "answer" answers it. The server keeps the answers and the plays, and pays the XP. null: no challenge open.
+ */
+export async function huntCall(child: string, action: "state" | "reveal" | "answer" | "reset", hunt?: string, q?: number, pick?: number, devToday?: number): Promise<HuntView | null> {
+  const token = supabase && (await supabase.auth.getSession()).data.session?.access_token;
+  // Development only: /hunt?day=3 plays the hunt as on its 3rd day (app/api/hunt ignores it in production).
+  const testDay = process.env.NODE_ENV !== "production" ? Number(new URLSearchParams(location.search).get("day")) || (action === "reset" ? 1 : undefined) : undefined;
+  if (action === "reset" && !supabase) writeProgress(child, { ...readProgress(child), hunt: {} });
+  const res = await fetch("/api/hunt", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) },
+    // devToday: a day page in development asks as on its own day, so every day page can be tried.
+    body: JSON.stringify({ action, child, hunt, q, pick, testDay, testToday: process.env.NODE_ENV !== "production" ? devToday : undefined }),
+  });
+  if (!res.ok) throw new Error(`hunt ${res.status}`);
+  const { hunt: view } = (await res.json()) as { hunt: HuntView | null };
+  // Demo mode: the server cannot write this browser's progress, so its XP is kept here.
+  if (!supabase && view) {
+    const p = readProgress(child);
+    const hunt = { ...p.hunt };
+    for (const x of view.questions) if (x.xp) hunt[huntStep(view.id, x.q)] = x.xp;
+    writeProgress(child, { ...p, hunt });
+  }
+  return view;
 }
 
 /** The database keeps only pieces the child has unlocked. */
