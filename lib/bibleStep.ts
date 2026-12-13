@@ -19,7 +19,7 @@ export function step(list: Book[], book: number, ch: number, dir: 1 | -1): { b: 
 // POC book ids for the English names used in content/missions.ts refs.
 // shortcut: only books the missions cite; add a name here when a mission cites a new book.
 const BOOK_IDS: Record<string, number> = {
-  Exodus: 2, Proverbs: 24, Isaiah: 29, Matthew: 47, Mark: 48, Luke: 49, John: 50, Romans: 52, Philippians: 57,
+  Genesis: 1, Exodus: 2, Numbers: 4, Proverbs: 24, Isaiah: 29, Micah: 40, Matthew: 47, Mark: 48, Luke: 49, John: 50, Romans: 52, Philippians: 57,
 };
 
 // Short names calendars use for the Gospels (Syro-Malabar readings: "Lk 1:5-25", "St. Luke 1:5-25").

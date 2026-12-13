@@ -9,14 +9,11 @@ import { VerseShare } from "@/components/VerseShare";
 import { useXpPop } from "@/components/XpPop";
 import { DAY_PRAYERS } from "@/content/prayers";
 import { TreasureArt } from "@/components/TreasureArt";
-import { missions, type Mission } from "@/content/missions";
+import type { Mission } from "@/content/missions";
 import { DAY_VIDEOS, instaEmbed } from "@/content/videos";
-import { QUIZ, type QuizQuote } from "@/content/quiz";
-import { VerseQuiz } from "@/components/VerseQuiz";
 import { ClampText } from "@/components/ClampText";
-import { makeQuiz, makeScramble, type Scramble } from "@/lib/quiz";
-import { VerseScramble } from "@/components/VerseScramble";
-import { completeMission, completePrayer, completeStep, type FullProgress, loadProgress } from "@/lib/data";
+import { completeMission, completePrayer, completeStep, type FullProgress, huntCall, loadProgress } from "@/lib/data";
+import type { HuntView } from "@/lib/hunt";
 import { dayLabel, isMissed, isOpen } from "@/lib/game/unlock";
 import { MASS_HOME, XP, type Step } from "@/lib/game/xp";
 import { prayXp } from "@/lib/voice/accumulator";
@@ -31,7 +28,6 @@ import { useChild } from "@/lib/useChild";
 import { PIECES, TREE_NAMES, rewardForDay } from "@/lib/village/layout";
 
 const STEP_ORDER: Step[] = ["read", "mass", "task"];
-const SCRAMBLE_FROM = 10; // 8 December: the put-in-order game replaces the second Gospel question from here on
 const VOICE = process.env.NEXT_PUBLIC_VOICE !== "0"; // Pray now; set NEXT_PUBLIC_VOICE=0 to hide it
 
 const shell =
@@ -76,8 +72,6 @@ export function MissionView({ mission }: { mission: Mission }) {
   const ctx = useChild();
   const [prog, setProg] = useState<FullProgress | null>(null);
   const [busy, setBusy] = useState<Step | null>(null);
-  const [solved, setSolved] = useState<string[]>([]); // keys of the quiz questions answered
-  const [advanced, setAdvanced] = useState<string[]>([]); // answered and moved past: the next question slides in
   const [error, setError] = useState(false);
   const [sheet, setSheet] = useState<"pray" | "share" | null>(null);
   const xpPop = useXpPop();
@@ -127,6 +121,12 @@ export function MissionView({ mission }: { mission: Mission }) {
   useEffect(() => {
     if (ctx) loadProgress(ctx.child).then(setProg, () => setError(true));
   }, [ctx]);
+  // On treasure hunt days (14-20 December) the day's hunt question comes before "I read it", in place of the old quiz.
+  // A failed load leaves the step as it was: "I read it" never waits on the hunt server.
+  const [hunt, setHunt] = useState<HuntView | null>(null);
+  useEffect(() => {
+    if (ctx) huntCall(ctx.child.id, "state", undefined, undefined, undefined, mission.day).then(setHunt, () => {});
+  }, [ctx, mission.day]);
   // Next keeps this page alive between visits, so follow the link again each time it is shown.
   useEffect(() => {
     const i = STEP_ORDER.indexOf(asked as Step);
@@ -155,39 +155,8 @@ export function MissionView({ mission }: { mission: Mission }) {
   const piece = PIECES[reward.world];
   const has = { read: prog.readDays, mass: prog.massDays, task: prog.taskDays, story: prog.storyDays };
   const done = (s: Step) => has[s].includes(day);
-  // The read step ends with a fill-the-missing-word quiz; "I read it" appears once it is solved.
-  // The day's Bible quote when there is one, else the day's own verse.
-  const pickLang = (q: QuizQuote) => (lang === "ml" ? q.ml : q);
-  const quote = QUIZ[day] && pickLang(QUIZ[day]);
-  const quiz = quote
-    ? makeQuiz(quote.text, Object.entries(QUIZ).filter(([d]) => +d !== day).map(([, q]) => pickLang(q!).blank), day, quote.blank)
-    : makeQuiz(m.verse, missions.filter((o) => o.day !== day).map((o) => o[lang].verse), day);
-  // Up to two more questions from the day's Syro-Malabar Gospel (Malayalam), on the words picked in content/readings.ts;
-  // the wrong choices are the other days' picked words.
-  const gospelBook = gospel?.ml.split(":")[0];
-  const otherPicks = Object.entries(GOSPEL).filter(([d]) => +d !== day).flatMap(([, g]) => g!.quiz.map(([, w]) => w));
-  // From 8 December (day 10) the second Gospel question becomes the put-in-order game (VerseScramble) on a Gospel verse.
-  const scrambleDay = day >= SCRAMBLE_FROM;
-  const gospelPicks = (gospel?.quiz ?? []).slice(0, scrambleDay ? 1 : undefined);
-  const fills = [
-    ...gospelPicks.flatMap(([verse, word]) => {
-      const text = gospelVerses.find((v) => v.verse === verse)?.text;
-      return text ? [{ key: `g${verse}`, quiz: makeQuiz(text, otherPicks, day * 100 + verse, word), ref: `${gospelBook}:${verse}`, title: gospel?.title }] : [];
-    }),
-    { key: "main", quiz, ref: quote?.ref ?? m.ref, title: quote?.title },
-  ].filter((q): q is typeof q & { quiz: NonNullable<typeof quiz> } => !!q.quiz);
-  // Its verse: the dropped question's, else another Gospel verse; with no Gospel text, the day's own verse.
-  const usedVerse = gospelPicks[0]?.[0];
-  const orderVerse = gospelVerses.find((v) => v.verse === gospel?.quiz[1]?.[0]) ?? gospelVerses.find((v) => v.verse !== usedVerse) ?? gospelVerses[0];
-  const fromGospel = scrambleDay && orderVerse ? makeScramble(orderVerse.text, day) : null;
-  const scramble = fromGospel ?? (scrambleDay ? makeScramble(m.verse, day) : null);
-  const orderRef = fromGospel ? `${gospelBook}:${orderVerse!.verse}` : m.ref;
-  const quizzes: ((typeof fills)[number] | { key: string; ref: string; scramble: Scramble })[] = [...fills, ...(scramble ? [{ key: "order", ref: orderRef, scramble }] : [])];
-  const quizOk = quizzes.every((q) => solved.includes(q.key));
-  // One question at a time: the first one not moved past, else the last.
-  const nextQ = quizzes.findIndex((q) => !advanced.includes(q.key));
-  const qi = nextQ < 0 || done("read") ? quizzes.length - 1 : nextQ;
-  const curQ = quizzes[qi];
+  // This day's hunt question, if the day is a hunt day (question i opens on the hunt's day + i).
+  const huntQ = hunt && day >= hunt.day && day - hunt.day < hunt.total ? hunt.questions[day - hunt.day] : undefined;
   const firstOpen = STEP_ORDER.findIndex((s) => !done(s));
   const at = pick ?? (firstOpen < 0 ? 2 : firstOpen);
   // Change step: back to the top first, so the new card slides in where the eye is.
@@ -354,37 +323,24 @@ export function MissionView({ mission }: { mission: Mission }) {
                       </button>
                     </div>
                     <p className="leading-relaxed">{m.reflection}</p>
-                    {curQ && (
-                      <div className="flex flex-col gap-2">
-                        {quizzes.length > 1 && (
-                          <div className="flex items-center justify-center gap-2" aria-label={`${qi + 1} / ${quizzes.length}`}>
-                            {quizzes.map((q, i) => (
-                              <span key={q.key} className={`h-2.5 rounded-full transition-all ${i === qi ? "w-6 bg-crimson-dark" : solved.includes(q.key) || done("read") ? "w-2.5 bg-[#2f7a3b]" : "w-2.5 bg-rim"}`} />
-                            ))}
-                            <span className="ml-1 text-sm font-bold text-ink-soft">{qi + 1} / {quizzes.length}</span>
-                          </div>
-                        )}
-                        <div key={curQ.key} className="animate-[slide-in_.4s_ease-out] motion-reduce:animate-none">
-                          {"scramble" in curQ ? (
-                            <VerseScramble key={`${day}-${lang}-${curQ.ref}`} game={curQ.scramble} quoteRef={curQ.ref}
-                              solved={solved.includes(curQ.key) || done("read")}
-                              onSolved={() => setSolved((s) => [...s, curQ.key])} />
-                          ) : (
-                          <VerseQuiz key={`${day}-${lang}-${curQ.key}`} quiz={curQ.quiz} quoteRef={curQ.ref} quoteTitle={curQ.title}
-                            solved={solved.includes(curQ.key) || done("read")}
-                            onSolved={() => {
-                              const k = curQ.key;
-                              setSolved((s) => [...s, k]);
-                              // Let the child see the right word fill in, then slide to the next question.
-                              setTimeout(() => setAdvanced((a) => [...a, k]), 1200);
-                            }} />
-                          )}
-                        </div>
-                      </div>
-                    )}
+                    {huntQ?.picked != null && <Done label={`${t.huntTitle} · +${huntQ.xp ?? 0} XP`} />}
                     {done("read") ? (
                       <Done label={`${t.newOrnament} ${TREE_NAMES[reward.tree][lang]}`} />
-                    ) : quizOk && (
+                    ) : huntQ && huntQ.picked == null ? (
+                      // A full load: /hunt reads ?back= once (and ?day= in development, to match this day).
+                      <a
+                        href={`/hunt?back=${day}${process.env.NODE_ENV !== "production" ? `&day=${day - hunt!.day + 1}` : ""}`}
+                        className="flex items-center gap-3 rounded-2xl border-[3px] border-[#E8B84C] bg-gradient-to-b from-[#1d3d7a] to-[#10234B] px-3 py-3 text-[#FFF0D0] shadow-md"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- small local art */}
+                        <img src={asset("/treasure-hunt/chests/chest-closed.webp")} alt="" width={56} height={56} className="shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-display text-lg leading-tight font-black text-[#F8DA91]">{t.huntDayGo}</span>
+                          <span className="block text-sm leading-snug">{t.huntDayNote}</span>
+                        </span>
+                        <Chevron width={22} height={22} className="shrink-0 text-[#F8DA91]" />
+                      </a>
+                    ) : (
                       <button type="button" className={ghostBtn} disabled={!!busy} onClick={() => finish("read")}>
                         {t.readDone} · +{XP.read} XP
                       </button>

@@ -66,11 +66,13 @@ export type Progress = {
   chestXp: Record<number, number>;
   /** XP from the St. Nicholas feast quiz (SQL 024 record_feast_quiz), 0 if not played. */
   feastXp: number;
+  /** Bible Treasure Hunt XP per right answer, keyed by its day_steps step 'hunt:<hunt>:<q>' (SQL 029). */
+  huntXp: Record<string, number>;
   /** The first day whose XP counts (lib/game/unlock.ts xpFromDay): 1 during the trial days, then 3. */
   xpFrom?: number;
 };
 
-export const emptyProgress = (): Progress => ({ taskDays: [], readDays: [], massDays: [], storyDays: [], onTimeDays: [], massOnTimeDays: [], massXp: {}, prayXp: {}, prayVoiceDays: [], shareXp: 0, bonus: [], upgrades: [], chestXp: {}, feastXp: 0 });
+export const emptyProgress = (): Progress => ({ taskDays: [], readDays: [], massDays: [], storyDays: [], onTimeDays: [], massOnTimeDays: [], massXp: {}, prayXp: {}, prayVoiceDays: [], shareXp: 0, bonus: [], upgrades: [], chestXp: {}, feastXp: 0, huntXp: {} });
 
 /** Longest run of consecutive day numbers. */
 export function longestRun(days: number[]) {
@@ -114,6 +116,7 @@ export function xpParts(p: Progress) {
     share: { count: p.shareXp / SHARE_XP, xp: p.shareXp }, // already counted from xpFrom by loadProgress
     chest: { count: chest.length, xp: chest.reduce((sum, [, x]) => sum + x, 0) },
     feast: { count: p.feastXp ? 1 : 0, xp: p.feastXp }, // played on 6 December, after xpFrom
+    hunt: { count: Object.keys(p.huntXp).length, xp: Object.values(p.huntXp).reduce((sum, x) => sum + x, 0) }, // paid on day 3 or later
     streak: { count: run, xp: STREAK_BONUS.filter(([days]) => run >= days).reduce((sum, [, xp]) => sum + xp, 0) },
   };
 }

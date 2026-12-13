@@ -219,3 +219,54 @@ body {
     opacity: 0.9;
   }
 }
+
+/* Bible Treasure Hunt (app/hunt): the next clue breathes, the key turns, the chest pops, its light turns slowly. */
+@keyframes hunt-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(232, 184, 76, 0.45);
+  }
+}
+@keyframes hunt-key {
+  0% {
+    transform: translateY(12px) rotate(-60deg) scale(0.6);
+    opacity: 0;
+  }
+  40% {
+    transform: translateY(0) rotate(0) scale(1);
+    opacity: 1;
+  }
+  75% {
+    transform: rotate(90deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(90deg) scale(0.8);
+    opacity: 0;
+  }
+}
+@keyframes hunt-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes hunt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hunt-load {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

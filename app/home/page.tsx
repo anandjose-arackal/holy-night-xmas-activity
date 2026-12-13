@@ -189,6 +189,18 @@ export default function Home() {
             onOpened={(xp) => setProg((p) => p && { ...p, chestXp: { ...p.chestXp, [today]: xp } })}
           />
         )}
+        {prog && (
+          // Bible Treasure Hunt (app/hunt); its own XP shows there
+          <Link href="/hunt" className="flex items-center gap-3 rounded-[1.75rem] border-[3px] border-[#E8B84C] bg-gradient-to-b from-[#1d3d7a] to-[#10234B] px-4 py-3 text-[#FFF0D0] shadow-[0_10px_30px_rgba(16,35,75,0.45)]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small local art */}
+            <img src={asset("/treasure-hunt/chests/chest-open.webp")} alt="" width={60} height={60} className="shrink-0 drop-shadow-[0_0_12px_rgba(248,218,145,0.8)]" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg leading-tight font-black text-[#F8DA91]">{t.huntTitle}</span>
+              <span lang="ml" className="block font-display text-sm">വചനനിധി തേടി</span>
+            </span>
+            <span className={`${redBtn} shrink-0 px-4`}>{t.open}</span>
+          </Link>
+        )}
         {prog && localDate(now(), "Asia/Kolkata").slice(5) === FEAST_DATE && (
           // shortcut: feast quiz card on 6 December only; drop with the quiz after the feast
           <Link href="/feast" className={`${parch} flex items-center gap-3 px-4 py-3`}>
