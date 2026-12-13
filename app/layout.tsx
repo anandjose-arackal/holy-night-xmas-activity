@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Malayalam, Merriweather, Noto_Sans, Noto_Sans_Malayalam } from "next/font/google";
 import { Frost } from "@/components/Frost";
+import { SnowFooter } from "@/components/SnowFooter";
 import { Splash } from "@/components/Splash";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}
+        <SnowFooter />
         <Frost />
         <Splash />
       </body>
