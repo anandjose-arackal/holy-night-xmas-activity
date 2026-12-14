@@ -58,7 +58,7 @@ body {
 
 /* Day screens: a deep red Christmas backdrop drawn in CSS (the garland and snowy village are below).
    It sits on a fixed layer the size of the screen, so it never rescales with the page's height (no jump between
-   pages; background-attachment: fixed is ignored on iOS). Falling snow and frost come from components/Frost.tsx.
+   pages; background-attachment: fixed is ignored on iOS). Falling snow comes from components/Frost.tsx.
    No `isolation` here: page dialogs (z-50) must rise above the frost canvas (z-40); z-index -1 still paints over the
    body's colour, which belongs to the canvas below everything. */
 .day-bg::before {
@@ -285,5 +285,13 @@ main.day-bg.flex:not(.sky-bg) {
   }
   to {
     transform: translateX(250%);
+  }
+}
+
+/* Diocese tree shop stall (components/world/ShopStall.tsx): fairy lights on the awning glow softly. */
+@keyframes fairy {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
   }
 }

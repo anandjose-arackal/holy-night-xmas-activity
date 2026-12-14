@@ -231,7 +231,6 @@ function Ornament({ kind, at, ghost, selected, onDown }: { kind: DecorKind; at: 
   const model = BAUBLES[kind] ?? (o.model && asset(o.model));
   return (
     <group position={[x, y, z]} rotation-y={Math.atan2(x, z)} onPointerDown={onDown}>
-      <mesh geometry={G.cyl} material={M.gold} position-y={0.17} scale={[0.006, 0.12, 0.006]} />
       {model && !ghost ? (
         // Its own fallback: while the model loads, the drawn bauble shows instead of the whole scene blanking.
         <Suspense fallback={<OrnamentShape shape={o.shape} mat={ornMat(o.color)} />}>
@@ -268,9 +267,11 @@ type Props = {
   spotList?: V3[];
   /** Light bulbs to show, lit, instead of the ones unlocked by days (the diocese tree); 0 = none. */
   bulbs?: number;
+  /** Tree model to use instead of the village one (the diocese tree). */
+  glb?: string;
 };
 
-export function ChristmasTree({ position, scale, state, days, christmas, night, editing, selected, preview, sparkles, onApi, onPick, onTap, onOrnamentDown, spinnable = true, spotList = ANCHORS, bulbs }: Props) {
+export function ChristmasTree({ position, scale, state, days, christmas, night, editing, selected, preview, sparkles, onApi, onPick, onTap, onOrnamentDown, spinnable = true, spotList = ANCHORS, bulbs, glb = PIECES.tree.glb }: Props) {
   const root = useRef<THREE.Group>(null);
   const foliage = useRef<THREE.Group>(null);
   const topper = useRef<THREE.Group>(null);
@@ -372,7 +373,7 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
   return (
     <group ref={root} position={position} scale={scale}>
       {/* Stone ring base with soil, for the drawn tree only: the model brings its own roots and shadow */}
-      {!PIECES.tree.glb && (
+      {!glb && (
         <>
           {Array.from({ length: 14 }, (_, i) => {
             const a = (i / 14) * Math.PI * 2;
@@ -384,9 +385,9 @@ export function ChristmasTree({ position, scale, state, days, christmas, night, 
 
       <Pick onPick={editing ? undefined : onPick}>
         <group ref={foliage} onClick={editing ? foliageClick : undefined} onPointerDown={editing && spinnable ? spin : undefined}>
-          {PIECES.tree.glb ? (
+          {glb ? (
             <group>
-              <Model url={PIECES.tree.glb} height={TREE_TOP} />
+              <Model url={glb} height={TREE_TOP} />
             </group>
           ) : (
             <>

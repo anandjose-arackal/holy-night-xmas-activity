@@ -36,12 +36,16 @@ test("light strings count but are not hung", () => {
   assert.deepEqual(r.tree.placed, []);
 });
 
-test("spots: never run out, never move, top first", () => {
+test("spots: never run out, never move, spread over the whole tree", () => {
   const many = spots(400);
   assert.equal(many.length, 400);
   assert.equal(new Set(many.map((p) => p.map((v) => v.toFixed(3)).join())).size, 400);
   assert.deepEqual(spots(10), many.slice(0, 10));
-  assert.ok(many[0][1] > many[40][1]);
+  // Even the first 12 reach the top and bottom halves and all four sides.
+  const first = spots(12);
+  assert.ok(first.some((p) => p[1] > 2.6) && first.some((p) => p[1] < 2.0));
+  const sides = new Set(first.map(([x, , z]) => Math.floor(((Math.atan2(x, z) / Math.PI + 1) / 2) * 4) % 4));
+  assert.equal(sides.size, 4);
 });
 
 test("items: prayer items name a prayer, games do not; keys do not clash with village ornaments", () => {
