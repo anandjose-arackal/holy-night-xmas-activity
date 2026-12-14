@@ -15,7 +15,6 @@ import { STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { avatars, parch, pill, redBtn, tag } from "@/lib/ui";
-import { treeVisible } from "@/lib/dioceseTree";
 import { useChild } from "@/lib/useChild";
 import { PIECES, rewardForDay } from "@/lib/village/layout";
 
@@ -139,11 +138,6 @@ export default function Home() {
               📜 {t.certButton}
             </button>
           </section>
-        )}
-        {treeVisible(campaign) && (
-          <Link href="/tree" className={redBtn}>
-            🎄 {t.treeLink}
-          </Link>
         )}
         {cert && prog && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
 
@@ -284,6 +278,10 @@ export default function Home() {
           </>
         )}
 
+        {/* Always there: before it opens, the tree screen says how many days are left */}
+        <Link href="/tree" className={redBtn}>
+          🎄 {t.treeLink}
+        </Link>
         <div className="flex flex-wrap justify-center gap-2">
           <Link href="/bible" className={`${pill} gap-2 px-5`}>
             <BookIcon width={22} height={22} strokeWidth={2.2} />

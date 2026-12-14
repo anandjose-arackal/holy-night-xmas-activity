@@ -82,42 +82,27 @@ export function applyHelp(t: DioceseTree, k: ItemKind): { tree: DioceseTree; pla
 
 // Spots: rings round each cone tier of lib/tree (same sizes as ANCHORS), top tier first. Layer 0 is the two rings of
 // ANCHORS; each later layer adds two rings at heights between them, turned a little, so the tree keeps filling up.
-const TIERS = [
-  { y: 0.75, h: 1.7, r: 1.7 },
-  { y: 1.6, h: 1.5, r: 1.35 },
-  { y: 2.4, h: 1.3, r: 1.0 },
-  { y: 3.1, h: 1.1, r: 0.66 },
-]; // mirrors TIERS in lib/tree.ts (not imported: lib/tree imports this file)
-const LAYER_F = [
-  [0.4, 0.12],
-  [0.55, 0.26],
-  [0.33, 0.05],
-  [0.48, 0.19],
-];
+// Hanging area: a cone over the branches (the tree view pushes each spot out onto the model's needle tips).
+const SPOT_LOW = 0.85; // lowest branches, above the tub
+const SPOT_HIGH = 3.85; // just under the top, left clear for the star
+// R2 low-discrepancy sequence: each new spot lands in the biggest gap, so any first n spots cover the tree evenly.
+const R2_A = 0.7548776662466927;
+const R2_B = 0.5698402909980532;
 
-function layer(L: number): V3[] {
-  const out: V3[] = [];
-  for (let i = TIERS.length - 1; i >= 0; i--) {
-    const t = TIERS[i];
-    LAYER_F[L % LAYER_F.length].forEach((f, row) => {
-      const y = t.y + t.h * f;
-      const r = t.r * (1 - f) + 0.05;
-      const n = Math.max(5, Math.round((2 * Math.PI * r) / 0.42));
-      for (let j = 0; j < n; j++) {
-        const ang = ((j + row * 0.5 + i * 0.3 + L * 0.37) / n) * Math.PI * 2;
-        out.push([Math.sin(ang) * r, y, Math.cos(ang) * r]);
-      }
-    });
-  }
-  return out;
+/** Hanging spot number k. Height is area-weighted (the wide bottom gets more spots than the narrow top). */
+function spot(k: number): V3 {
+  const u = (0.5 + R2_A * (k + 1)) % 1;
+  const v = (0.5 + R2_B * (k + 1)) % 1;
+  const down = Math.sqrt(u); // 0 at the top, 1 at the bottom; sqrt spreads them by cone surface area
+  const y = SPOT_HIGH - down * (SPOT_HIGH - SPOT_LOW);
+  const r = 0.15 + down * 1.55;
+  const ang = v * Math.PI * 2;
+  return [Math.sin(ang) * r, y, Math.cos(ang) * r];
 }
 
-const spotCache: V3[] = [];
-let layers = 0;
 /** The first n hanging spots, in the order items fill them. A pure function of n, so a spot never moves. */
 export function spots(n: number): V3[] {
-  while (spotCache.length < n) spotCache.push(...layer(layers++));
-  return spotCache.slice(0, n);
+  return Array.from({ length: n }, (_, k) => spot(k));
 }
 
 /** Shuffled 0..8 for the jigsaw, never already solved. */
