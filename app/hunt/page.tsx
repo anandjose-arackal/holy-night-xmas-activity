@@ -135,7 +135,7 @@ export default function HuntPage() {
             : t.huntDoneToday // nothing more open today: never promise a next question
           }
           onNext={() => {
-            // Back to the day: "I read it", then the prayer and the activity. A full load so the day page sees the answer.
+            // Back to the day's Read step (quiz and "I read it"). A full load so the day page sees the answer.
             if (home) return location.assign(`/day/${back}?step=read`); // eslint-disable-line @next/next/no-location-assign-relative-destination -- see above
             setResult(null);
             if (allAnswered(hunt!)) go("done");
