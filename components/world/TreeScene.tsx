@@ -8,6 +8,7 @@ import { asset } from "@/lib/asset";
 import { isChristmas } from "@/lib/game/unlock";
 import { MAX_DRAWN, spots, type ItemKind } from "@/lib/dioceseTree";
 import type { TreeState } from "@/lib/tree";
+import { NoGl } from "./NoGl";
 import { ChristmasTree } from "./Tree";
 
 const noop = () => {};
@@ -150,6 +151,7 @@ export default function TreeScene({ placed, label }: { placed: ItemKind[]; label
     return { v: 1, lights: true, color: "multi", items: placed.slice(from).map((k, i) => ({ k, a: from + i })) };
   }, [placed]);
   return (
+    <NoGl fallback={null}>
     <Canvas camera={{ position: [0, 2.4, 7], fov: FOV }} dpr={[1, 2]} style={{ touchAction: "none" }}>
       {/* Sunny afternoon, lit from the upper left like the painting (same as the village by day) */}
       <hemisphereLight args={["#fff6e0", "#9a8060", 2.4]} />
@@ -185,5 +187,6 @@ export default function TreeScene({ placed, label }: { placed: ItemKind[]; label
       </Suspense>
       <Controls orbit={orbit} />
     </Canvas>
+    </NoGl>
   );
 }
