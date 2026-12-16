@@ -13,6 +13,7 @@ import { TREE_TOP } from "@/lib/tree";
 import { PAINTINGS, PIECES, type PaintingKey, type PieceKey, type Spot, type VillageLayout } from "@/lib/village/layout";
 import { canvasBlob } from "@/lib/shareImage";
 import { loop, stopLoop } from "@/lib/sound";
+import { NoGl } from "./NoGl";
 import * as P from "./parts";
 import { ChristmasTree } from "./Tree";
 import { Model, VillageScene } from "./VillageScene";
@@ -323,6 +324,8 @@ export default function World(rest: Omit<Props, "night">) {
   useEffect(() => stopLoop, []);
 
   return (
+    // The page's loading screen waits for onReady, so a failed 3D view must still clear it.
+    <NoGl fallback={props.fallback} onError={props.onReady}>
     <Canvas
       orthographic
       dpr={quality === "low" ? 1 : quality === "balanced" ? [1, 1.5] : [1, 2]}
@@ -351,5 +354,6 @@ export default function World(rest: Omit<Props, "night">) {
       <Snapper onApi={props.onApi} />
       <Rig view={props.view} layout={props.layout} locked={props.mode === "tree"} enabled={props.controlsEnabled} animate={!reducedMotion} />
     </Canvas>
+    </NoGl>
   );
 }
