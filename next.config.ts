@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/models/:file*", headers: year },
       { source: "/treasures/:file*", headers: year },
+      { source: "/shop/:file*", headers: year },
       { source: "/bg/:file(village-.*)", headers: year },
       // Voice model and runtime (~6 MB gzipped). Their names do not change between versions, so a week, not a year.
       { source: "/vad/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
