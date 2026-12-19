@@ -8,7 +8,6 @@ import { CloseIcon, HomeIcon, roundBtn } from "@/components/day";
 import { PrayerSheet } from "@/components/PrayerSheet";
 import { ShopTask } from "@/components/tasks/ShopTask";
 import { LoadingScreen } from "@/components/world/Loading";
-import { OrnamentIcon } from "@/components/world/OrnamentIcon";
 import { asset } from "@/lib/asset";
 import { helpTree, loadDioceseTree } from "@/lib/data";
 import { ITEM_KINDS, PRAYERS_PER_HELP, helpOpen, item, treeVisible, type DioceseTree, type ItemKind, type TaskKind } from "@/lib/dioceseTree";
@@ -172,7 +171,7 @@ export default function TreePage() {
                               {fmt(t.hungCount, { n: done })}
                             </span>
                           )}
-                          <OrnamentIcon kind={k} className="size-14" />
+                          <img src={asset(`/shop/${k}.webp`)} alt="" width={256} height={256} loading="lazy" decoding="async" className="size-20 object-contain drop-shadow" />
                           <p className="font-display text-lg leading-tight font-bold break-words">{it.name[lang]}</p>
                           <p className="flex -rotate-2 items-center gap-1.5 rounded-lg border border-[#d9b878] bg-[#fff3d6] py-1 pr-2 pl-1.5 text-left text-xs leading-tight font-semibold text-ink-soft shadow-sm">
                             <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[#b98a45]" />
