@@ -9,7 +9,7 @@ import { asset } from "@/lib/asset";
 import { RELAY_XP } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { relayDone, relayOpen } from "@/lib/relay";
-import { RELAY_VERSES, readingMs, relayRange, relayState, type Relay } from "@/lib/relayRules";
+import { onePortionDay, readingMs, relayRange, relayState, type Relay } from "@/lib/relayRules";
 import { play } from "@/lib/sound";
 import { parch, redBtn, xpPill } from "@/lib/ui";
 import { useChild } from "@/lib/useChild";
@@ -17,7 +17,7 @@ import { ReadAloud } from "./ReadAloud";
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
-/** Bible reading relay: opening the page gives the child the next 15 verses of the Bible, to read aloud. */
+/** Bible reading relay: opening the page gives the child the next verses of the Bible, to read aloud. */
 export default function RelayPage() {
   const { t } = useT();
   const ctx = useChild();
@@ -35,8 +35,9 @@ export default function RelayPage() {
     setFailed(false);
     setBusy(true);
     try {
-      setRelay(await relayOpen(id));
-      setFinished(false);
+      const r = await relayOpen(id);
+      setRelay(r);
+      setFinished(r.done);
       window.scrollTo({ top: 0 });
     } catch {
       setFailed(true);
@@ -81,7 +82,7 @@ export default function RelayPage() {
           {/* eslint-disable-next-line @next/next/no-img-element -- small local art */}
           <img src={asset("/treasures/star.webp")} alt="" width={84} height={84} className="drop-shadow-[0_0_22px_rgba(255,214,90,0.95)] motion-safe:animate-[glow_3s_ease-in-out_infinite]" />
           <h1 className="font-display text-3xl leading-tight font-black text-balance text-[#ffe7a3] [text-shadow:0_2px_0_#5a0e12,0_4px_12px_rgba(0,0,0,0.8)]">{t.relayTitle}</h1>
-          <p className="max-w-xs leading-snug font-semibold text-balance text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">{fill(t.relayIntro, { n: RELAY_VERSES })}</p>
+          <p className="max-w-xs leading-snug font-semibold text-balance text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">{t.relayIntro}</p>
           <p className={`${xpPill} mt-1 min-h-10 text-sm whitespace-normal!`}>⭐ {fill(t.relayXpNote, { xp: RELAY_XP })}</p>
         </header>
 
@@ -124,9 +125,13 @@ export default function RelayPage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- small local art */}
             <img src={asset("/treasures/trumpetAngel.webp")} alt="" width={150} height={150} className="drop-shadow-[0_0_18px_rgba(255,214,90,0.9)] motion-safe:animate-[hunt-pop_.6s_ease-out]" />
             <p className="font-display text-2xl leading-snug font-black text-balance text-crimson-dark">{fill(t.relayThanks, { ref: relayRange(relay.verses) })}</p>
-            <button type="button" className={`${redBtn} w-full`} disabled={busy} onClick={open}>
-              📖 {fill(t.relayNext, { n: RELAY_VERSES })}
-            </button>
+            {relay.done || onePortionDay(ctx?.campaign) ? (
+              <p className="font-semibold text-balance">{t.relayTomorrow}</p>
+            ) : (
+              <button type="button" className={`${redBtn} w-full`} disabled={busy} onClick={open}>
+                📖 {t.relayNext}
+              </button>
+            )}
           </section>
         )}
 
