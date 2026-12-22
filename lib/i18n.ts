@@ -417,6 +417,8 @@ const en = {
   shelfJigsaw: "Picture game items",
   jigsawHint: "Tap a piece, then tap another to swap them.",
   treeLink: "Decorate our tree",
+  ptTreeName: "Diocese tree",
+  ptTree: "{n} XP each time you pray or play for the tree, up to {k} times a day",
   dioceseOf: "{name} Diocese",
 };
 
@@ -762,6 +764,8 @@ const ml: typeof en = {
   shelfJigsaw: "ചിത്രം പൂർത്തിയാക്കി നേടാം",
   jigsawHint: "ഒരു കഷണം തൊടൂ, പിന്നെ മറ്റൊന്ന് തൊട്ട് മാറ്റൂ.",
   treeLink: "നമ്മുടെ മരം അലങ്കരിക്കാം",
+  ptTreeName: "രൂപതയുടെ മരം",
+  ptTree: "മരത്തിനായി ഓരോ തവണ പ്രാർത്ഥിക്കുമ്പോഴും കളിക്കുമ്പോഴും {n} XP, ദിവസം {k} തവണ വരെ",
   dioceseOf: "{name} രൂപത",
   feastQuizGo: "തിരുനാൾ സ്പെഷ്യൽ ക്രിസ്മസ് ക്വിസ്",
   feastQuizTitle: "വിശുദ്ധ നിക്കോളാസിന്റെ തിരുനാൾ ക്വിസ്",

@@ -1,6 +1,6 @@
 // Diocese tree: every diocese fills one shared tree. Children add prayers (by voice) and games to shared goals;
 // each finished goal hangs one item, top down, without limit. Help is open 19 to 25 Dec (Kerala time).
-// Every list of item keys in SQL (supabase/migrations/027_diocese_tree.sql) mirrors TREE_ITEMS here. Change both together.
+// Every list of item keys in SQL (supabase/migrations/030_tree_xp.sql) mirrors TREE_ITEMS here. Change both together.
 import { daysToChristmas, DEFAULT_CAMPAIGN, now, type Campaign } from "./game/unlock.ts";
 import type { Lang } from "../content/missions.ts";
 import type { PrayerKey } from "../content/prayers.ts";

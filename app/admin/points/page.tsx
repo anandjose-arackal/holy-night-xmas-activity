@@ -135,7 +135,7 @@ function Breakdown({ r }: { r: AdminRow }) {
   if (!stepXp) return <p className="px-2 pb-3 text-sm text-slate-500">Loading…</p>;
   const days = [...new Set([...stepXp.map((s) => s.day), ...r.doneDays])].sort((a, b) => a - b);
   const cell = (d: number, test: (step: string) => boolean) => stepXp.filter((s) => s.day === d && test(s.step)).reduce((n, s) => n + s.xp, 0);
-  const known = ["read", "mass", "story", "pray", "chest"];
+  const known = ["read", "mass", "story", "pray", "chest", "tree"];
   const stepTotal = stepXp.reduce((n, s) => n + s.xp, 0);
   const missions = 20 * r.doneDays.length;
   const run = longestRun(r.onTimeDays);
@@ -152,7 +152,7 @@ function Breakdown({ r }: { r: AdminRow }) {
         <table className="w-full border-collapse text-sm whitespace-nowrap">
           <thead>
             <tr>
-              {["Day", "Mission", "Read", "Mass", "Story", "Prayer", "Shares", "Gift chest", "Treasure hunt", ...(hasOther ? ["Other"] : []), "Day total"].map((c) => (
+              {["Day", "Mission", "Read", "Mass", "Story", "Prayer", "Shares", "Gift chest", "Treasure hunt", "Diocese tree", ...(hasOther ? ["Other"] : []), "Day total"].map((c) => (
                 <th key={c} className="border-b border-slate-200 p-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">{c}</th>
               ))}
             </tr>
@@ -172,6 +172,7 @@ function Breakdown({ r }: { r: AdminRow }) {
                   <td className="p-2 text-center">{shares.length ? <>{shares.reduce((n, s) => n + s.xp, 0)}<Note>{shares.length} × 20</Note></> : "–"}</td>
                   <td className="p-2 text-center">{cell(d, (s) => s === "chest") || "–"}</td>
                   <td className="p-2 text-center">{cell(d, (s) => s.startsWith("hunt:")) || "–"}</td>
+                  <td className="p-2 text-center">{cell(d, (s) => s === "tree") || "–"}</td>
                   {hasOther && <td className="p-2 text-center">{cell(d, other) || "–"}</td>}
                   <td className="p-2 text-center font-bold">{dayTotals[i]}</td>
                 </tr>

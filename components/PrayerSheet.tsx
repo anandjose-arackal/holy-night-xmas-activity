@@ -28,7 +28,7 @@ export function PrayerSheet({ set, t, lang, onSave, onClose, voiceOnly = false }
   /** Saves the prayer; speechSeconds is null for a manual "I prayed". Resolves once the server confirmed. */
   onSave: (speechSeconds: number | null) => Promise<void>;
   onClose: () => void;
-  /** Diocese tree: voice only (no manual "I prayed") and no XP. */
+  /** Diocese tree: voice only (no manual "I prayed"); the page shows its own XP. */
   voiceOnly?: boolean;
 }) {
   const required = needMs(set);

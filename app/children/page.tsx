@@ -9,7 +9,7 @@ import type { Lang } from "@/content/missions";
 import { type Child, type FullProgress, addChild, deleteAccount, listChildren, loadProgress, removeChild, setChildParish, signedIn, signOut } from "@/lib/data";
 import { BackIcon, PencilIcon, Ribbon, roundBtn } from "@/components/day";
 import { REAL_DAYS, isTrial } from "@/lib/game/unlock";
-import { MASS_HOME, SHARE_XP, SHARES_A_DAY, STREAK_BONUS, XP, balance, earned, spent, xpParts } from "@/lib/game/xp";
+import { MASS_HOME, SHARE_XP, SHARES_A_DAY, STREAK_BONUS, TREE_HELPS_A_DAY, TREE_XP, XP, balance, earned, spent, xpParts } from "@/lib/game/xp";
 import { setLang, useT } from "@/lib/i18n";
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
@@ -259,6 +259,7 @@ export default function Children() {
                   [t.dailyGift, fill(t.ptChest, { a: 5, b: 25 })], // range: SQL 020 open_chest
                   [t.ptFeast, t.ptFeastRule], // SQL 024 record_feast_quiz
                   [t.huntTitle, t.ptHuntRule], // SQL 029, app/api/hunt
+                  [t.ptTreeName, fill(t.ptTree, { n: TREE_XP, k: TREE_HELPS_A_DAY })],
                 ] as const
               ).map(([name, rule]) => (
                 <div key={name} className="flex items-baseline justify-between gap-3 py-2">
@@ -336,6 +337,7 @@ function PointsSum({ name, p }: { name: string; p: FullProgress }) {
     [t.dailyGift, days(parts.chest.count), parts.chest.xp],
     ...(parts.feast.count ? [[t.ptFeast, "6/12", parts.feast.xp] as [string, string, number]] : []),
     ...(parts.hunt.count ? [[t.huntTitle, fill(t.huntRightN, { n: parts.hunt.count }), parts.hunt.xp] as [string, string, number]] : []),
+    ...(parts.tree.count ? [[t.ptTreeName, days(parts.tree.count), parts.tree.xp] as [string, string, number]] : []),
     [t.ptStreak, fill(t.ptRun, { n: parts.streak.count }), parts.streak.xp],
   ];
   const used = spent(p.bonus, p.upgrades);

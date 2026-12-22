@@ -7,11 +7,13 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { CloseIcon, HomeIcon, roundBtn } from "@/components/day";
 import { PrayerSheet } from "@/components/PrayerSheet";
 import { ShopTask } from "@/components/tasks/ShopTask";
+import { useXpPop } from "@/components/XpPop";
 import { LoadingScreen } from "@/components/world/Loading";
 import { asset } from "@/lib/asset";
 import { helpTree, loadDioceseTree } from "@/lib/data";
 import { ITEM_KINDS, PRAYERS_PER_HELP, helpOpen, item, treeVisible, type DioceseTree, type ItemKind, type TaskKind } from "@/lib/dioceseTree";
 import { daysToChristmas } from "@/lib/game/unlock";
+import { TREE_HELPS_A_DAY, TREE_XP } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { Plank, ShelfLabel, Stall, StallTab } from "@/components/world/ShopStall";
 import { pill, redBtn } from "@/lib/ui";
@@ -43,6 +45,7 @@ export default function TreePage() {
   const [shop, setShop] = useState(false);
   const [task, setTask] = useState<{ kind: ItemKind; seed: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const xpPop = useXpPop();
   const helping = useRef(false); // one help per task, even if onDone fires twice
 
   const reload = useCallback(() => {
@@ -79,7 +82,8 @@ export default function TreePage() {
 
   /** One help. Throws the server's message so the caller can show it; the prayer sheet shows its own retry. */
   async function help(kind: ItemKind) {
-    const hung = await helpTree(child!, kind);
+    const { hung, xp } = await helpTree(child!, kind);
+    if (xp) xpPop.pop(`+${xp} XP`);
     setNote(hung ? fmt(t.shopHung, { item: item(kind).name[lang] }) : t.shopAdded);
     reload();
   }
@@ -155,6 +159,7 @@ export default function TreePage() {
             }
           >
             {note && <Note>{note}</Note>}
+            <p className="text-center text-sm font-semibold text-balance text-white">⭐ {fmt(t.ptTree, { n: TREE_XP, k: TREE_HELPS_A_DAY })}</p>
             <div className="-mx-3 flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-3 pt-2 pb-1">
               {SHELVES.map(({ task: kind, icon, label }) => (
                 <section key={kind} className="flex flex-col gap-2.5">
@@ -212,6 +217,7 @@ export default function TreePage() {
         </section>
       )}
 
+      {xpPop.node}
       {task && current?.task === "prayer" && current.prayer && (
         <PrayerSheet
           key={task.seed}

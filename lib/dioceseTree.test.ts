@@ -64,7 +64,7 @@ test("jigsaw never starts solved", () => {
 
 test("SQL help_tree mirrors TREE_ITEMS (key, goal, amount, gap)", async () => {
   const { readFileSync } = await import("node:fs");
-  const sql = readFileSync(new URL("../supabase/migrations/027_diocese_tree.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../supabase/migrations/030_tree_xp.sql", import.meta.url), "utf8");
   const rows = [...sql.matchAll(/\('(\w+)', (\d+), (\d+), (\d+)\)/g)].map(([, k, g, a, s]) => [k, +g, +a, +s]);
   assert.deepEqual(
     rows,

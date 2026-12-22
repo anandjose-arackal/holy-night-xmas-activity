@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Lang } from "@/content/missions";
 import { type Campaign, DEFAULT_CAMPAIGN, isOpen, TRIAL_DAYS, localDate, now, openDate, todayDay, xpFromDay } from "@/lib/game/unlock";
-import { MASS_HOME, SHARES_A_DAY, SHARE_XP, XP, canBuy, canUpgrade, earned, nextUpgrade, type Progress, type Step, type Upgrade } from "@/lib/game/xp";
+import { MASS_HOME, SHARES_A_DAY, SHARE_XP, TREE_HELPS_A_DAY, TREE_XP, XP, canBuy, canUpgrade, earned, nextUpgrade, type Progress, type Step, type Upgrade } from "@/lib/game/xp";
 import type { PrayerSet } from "@/content/prayers";
 import { FEAST_DATE } from "@/content/feastQuiz";
 import { huntStep, type HuntView } from "@/lib/hunt";
@@ -174,10 +174,11 @@ export async function loadDioceseTree(child: Child): Promise<DioceseTree | null>
 }
 
 /**
- * One help on one item: 10 voiced prayers or 1 game. Returns whether an item was finished (hung or a light string added).
+ * One help on one item: 10 voiced prayers or 1 game. Returns whether an item was finished (hung or a light string added)
+ * and the XP it paid (0 once the day's paid helps are used up).
  * Errors carry the server's message: "closed", "too fast", "no diocese". The demo copy mirrors the server's checks.
  */
-export async function helpTree(child: Child, kind: ItemKind): Promise<boolean> {
+export async function helpTree(child: Child, kind: ItemKind): Promise<{ hung: boolean; xp: number }> {
   if (!supabase) {
     const d = demoDiocese(child);
     if (!d) throw new Error("no diocese");
@@ -189,11 +190,17 @@ export async function helpTree(child: Child, kind: ItemKind): Promise<boolean> {
     const r = applyHelp(t, kind);
     const by = t.by.includes(child.id) ? t.by : [...t.by, child.id];
     localStorage.setItem(key, JSON.stringify({ ...r.tree, by, helpers: by.length, last: { ...t.last, [`${child.id}:${kind}`]: at } }));
-    return r.placed;
+    const day = todayDay(DEFAULT_CAMPAIGN);
+    const p = readProgress(child.id);
+    const had = p.tree[day] ?? 0;
+    const xp = had < TREE_XP * TREE_HELPS_A_DAY ? TREE_XP : 0;
+    writeProgress(child.id, { ...p, tree: { ...p.tree, [day]: had + xp } });
+    return { hung: r.placed, xp };
   }
   const { data, error } = await supabase.rpc("help_tree", { p_child: child.id, p_kind: kind });
   if (error) throw new Error(error.message);
-  return !!(data as { placed?: boolean } | null)?.placed;
+  const r = data as { placed?: boolean; xp?: number } | null;
+  return { hung: !!r?.placed, xp: r?.xp ?? 0 }; // no xp until SQL 030 runs
 }
 
 export async function signOut() {
@@ -236,6 +243,8 @@ type LocalProgress = {
   feast: number | null;
   /** Treasure Hunt XP by step, demo mode only (the server keeps the plays). */
   hunt: Record<string, number>;
+  /** Diocese tree XP, per campaign day. */
+  tree: Record<number, number>;
   layout: unknown;
 };
 const progressKey = (id: string) => `progress-${id}`;
@@ -254,6 +263,7 @@ const readProgress = (id: string): LocalProgress => ({
   chests: {},
   feast: null,
   hunt: {},
+  tree: {},
   layout: null,
   ...JSON.parse(localStorage.getItem(progressKey(id)) ?? "{}"),
 });
@@ -285,6 +295,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
       chestXp: p.chests,
       feastXp: p.feast ?? 0,
       huntXp: p.hunt,
+      treeXp: p.tree,
       layout: p.layout,
       xpFrom,
     };
@@ -301,7 +312,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     by<{ data: unknown }>(supabase.from("village_layout").select("data").eq("child_id", child.id).eq("campaign_id", c.id!)),
   ]);
   const of = (s: string) => steps.filter((x) => x.step === s).map((x) => x.day);
-  const xpOf = (s: Step | "pray" | "chest") => Object.fromEntries(steps.filter((x) => x.step === s && x.xp != null).map((x) => [x.day, x.xp!]));
+  const xpOf = (s: Step | "pray" | "chest" | "tree") => Object.fromEntries(steps.filter((x) => x.step === s && x.xp != null).map((x) => [x.day, x.xp!]));
   return {
     taskDays: tasks.map((t) => t.day),
     readDays: of("read"),
@@ -319,6 +330,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     chestXp: xpOf("chest"),
     feastXp: steps.filter((x) => x.step === "feast").reduce((n, x) => n + (x.xp ?? 0), 0),
     huntXp: Object.fromEntries(steps.filter((x) => x.step.startsWith("hunt:") && x.day >= xpFrom).map((x) => [x.step, x.xp ?? 0])),
+    treeXp: xpOf("tree"),
     layout: layout[0]?.data ?? null,
     xpFrom,
   };

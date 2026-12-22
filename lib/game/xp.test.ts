@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { streakXp } from "../../content/feastQuiz.ts";
-import { balance, canBuy, currentStreak, earned, emptyProgress, longestRun } from "./xp.ts";
+import { balance, canBuy, currentStreak, earned, emptyProgress, longestRun, xpParts } from "./xp.ts";
 
 test("each step pays once per day", () => {
   const p = { ...emptyProgress(), readDays: [1, 1, 2], massDays: [1], taskDays: [1], storyDays: [1] };
@@ -58,6 +58,12 @@ test("the daily chest adds its XP from xpFrom on", async () => {
   assert.equal(earned({ ...emptyProgress(), chestXp: { 1: 10, 3: 15 }, xpFrom: 3 }), 15);
 });
 
+test("helping the diocese tree adds its XP", () => {
+  const p = { ...emptyProgress(), treeXp: { 21: 50, 22: 10 } };
+  assert.equal(earned(p), 60);
+  assert.deepEqual(xpParts(p).tree, { count: 2, xp: 60 });
+});
+
 test("upgrades cost 50 then 100 and stop at level 3", async () => {
   const { nextUpgrade, pieceLevel, canUpgrade, spent } = await import("./xp.ts");
   assert.equal(pieceLevel([], "snowman"), 1);
@@ -80,7 +86,7 @@ test("village level grows with earned XP and reports progress to the next", asyn
 });
 
 test("xpParts splits earned XP by kind and adds up to it", async () => {
-  const { xpParts } = await import("./xp.ts");
+  
   const p = { ...emptyProgress(), readDays: [1, 2], massDays: [1], massXp: { 1: 15 }, taskDays: [1, 2, 3], onTimeDays: [1, 2, 3], prayXp: { 2: 28 }, shareXp: 40, chestXp: { 3: 10 } };
   const parts = xpParts(p);
   assert.deepEqual(parts.read, { count: 2, xp: 20 });
