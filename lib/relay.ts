@@ -6,7 +6,7 @@ import { RELAY_VERSES, relayState, type Relay, type RelayVerse } from "@/lib/rel
 type Pos = { b: number; c: number; v: number }; // the next verse to give out
 type Demo = { next: Pos; round: number; open: Record<string, { round: number; verses: RelayVerse[] }> };
 const KEY = "relay-demo";
-const START: Pos = { b: 47, c: 1, v: 1 }; // Matthew 1:1
+const START: Pos = { b: 1, c: 1, v: 1 }; // Genesis 1:1
 const read = (): Demo => JSON.parse(localStorage.getItem(KEY) ?? "null") ?? { next: START, round: 1, open: {} };
 
 /** The verses this child is reading: the ones not finished yet, else the next 15 from the shared pointer. */
