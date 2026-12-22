@@ -338,6 +338,7 @@ function PointsSum({ name, p }: { name: string; p: FullProgress }) {
     ...(parts.feast.count ? [[t.ptFeast, "6/12", parts.feast.xp] as [string, string, number]] : []),
     ...(parts.hunt.count ? [[t.huntTitle, fill(t.huntRightN, { n: parts.hunt.count }), parts.hunt.xp] as [string, string, number]] : []),
     ...(parts.tree.count ? [[t.ptTreeName, days(parts.tree.count), parts.tree.xp] as [string, string, number]] : []),
+    ...(parts.relay.count ? [[t.relayTitle, days(parts.relay.count), parts.relay.xp] as [string, string, number]] : []),
     [t.ptStreak, fill(t.ptRun, { n: parts.streak.count }), parts.streak.xp],
   ];
   const used = spent(p.bonus, p.upgrades);

@@ -16,6 +16,8 @@ export const SHARES_A_DAY = 3;
 /** Helping the diocese tree (10 prayers or 1 game): XP per help and helps that pay per day. Mirrored in SQL 030 help_tree. */
 export const TREE_XP = 10;
 export const TREE_HELPS_A_DAY = 5;
+/** Bible reading relay: XP for the first 15 verses finished each day. Mirrored in SQL 031 relay_done. */
+export const RELAY_XP = 500;
 
 /** A run of tasks done on their own day reaching these lengths pays once each. */
 export const STREAK_BONUS: [days: number, xp: number][] = [
@@ -73,11 +75,13 @@ export type Progress = {
   huntXp: Record<string, number>;
   /** XP from helping the diocese tree, per campaign day (SQL 030 help_tree). */
   treeXp: Record<number, number>;
+  /** XP from the Bible reading relay, per campaign day (SQL 031 relay_done). */
+  relayXp: Record<number, number>;
   /** The first day whose XP counts (lib/game/unlock.ts xpFromDay): 1 during the trial days, then 3. */
   xpFrom?: number;
 };
 
-export const emptyProgress = (): Progress => ({ taskDays: [], readDays: [], massDays: [], storyDays: [], onTimeDays: [], massOnTimeDays: [], massXp: {}, prayXp: {}, prayVoiceDays: [], shareXp: 0, bonus: [], upgrades: [], chestXp: {}, feastXp: 0, huntXp: {}, treeXp: {} });
+export const emptyProgress = (): Progress => ({ taskDays: [], readDays: [], massDays: [], storyDays: [], onTimeDays: [], massOnTimeDays: [], massXp: {}, prayXp: {}, prayVoiceDays: [], shareXp: 0, bonus: [], upgrades: [], chestXp: {}, feastXp: 0, huntXp: {}, treeXp: {}, relayXp: {} });
 
 /** Longest run of consecutive day numbers. */
 export function longestRun(days: number[]) {
@@ -113,6 +117,7 @@ export function xpParts(p: Progress) {
   const pray = byDay(p.prayXp);
   const chest = byDay(p.chestXp);
   const tree = byDay(p.treeXp);
+  const relay = byDay(p.relayXp);
   return {
     read: { count: n(p.readDays).length, xp: n(p.readDays).length * XP.read },
     mass: { count: n(p.massDays).length, xp: n(p.massDays).reduce((sum, d) => sum + (p.massXp[d] ?? 10), 0) },
@@ -124,6 +129,7 @@ export function xpParts(p: Progress) {
     feast: { count: p.feastXp ? 1 : 0, xp: p.feastXp }, // played on 6 December, after xpFrom
     hunt: { count: Object.keys(p.huntXp).length, xp: Object.values(p.huntXp).reduce((sum, x) => sum + x, 0) }, // paid on day 3 or later
     tree: { count: tree.length, xp: tree.reduce((sum, [, x]) => sum + x, 0) },
+    relay: { count: relay.length, xp: relay.reduce((sum, [, x]) => sum + x, 0) },
     streak: { count: run, xp: STREAK_BONUS.filter(([days]) => run >= days).reduce((sum, [, xp]) => sum + xp, 0) },
   };
 }

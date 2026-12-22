@@ -85,6 +85,12 @@ test("village level grows with earned XP and reports progress to the next", asyn
   assert.deepEqual(villageLevel(5000), { level: 10, from: 2000, to: null, progress: 1 });
 });
 
+test("the Bible relay adds its stored XP per day", () => {
+  const p = { ...emptyProgress(), relayXp: { 25: 500, 26: 500 } };
+  assert.equal(earned(p), 1000);
+  assert.deepEqual(xpParts(p).relay, { count: 2, xp: 1000 });
+});
+
 test("xpParts splits earned XP by kind and adds up to it", async () => {
   
   const p = { ...emptyProgress(), readDays: [1, 2], massDays: [1], massXp: { 1: 15 }, taskDays: [1, 2, 3], onTimeDays: [1, 2, 3], prayXp: { 2: 28 }, shareXp: 40, chestXp: { 3: 10 } };

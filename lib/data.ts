@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Lang } from "@/content/missions";
 import { type Campaign, DEFAULT_CAMPAIGN, isOpen, TRIAL_DAYS, localDate, now, openDate, todayDay, xpFromDay } from "@/lib/game/unlock";
-import { MASS_HOME, SHARES_A_DAY, SHARE_XP, TREE_HELPS_A_DAY, TREE_XP, XP, canBuy, canUpgrade, earned, nextUpgrade, type Progress, type Step, type Upgrade } from "@/lib/game/xp";
+import { MASS_HOME, RELAY_XP, SHARES_A_DAY, SHARE_XP, TREE_HELPS_A_DAY, TREE_XP, XP, canBuy, canUpgrade, earned, nextUpgrade, type Progress, type Step, type Upgrade } from "@/lib/game/xp";
 import type { PrayerSet } from "@/content/prayers";
 import { FEAST_DATE } from "@/content/feastQuiz";
 import { huntStep, type HuntView } from "@/lib/hunt";
@@ -245,6 +245,8 @@ type LocalProgress = {
   hunt: Record<string, number>;
   /** Diocese tree XP, per campaign day. */
   tree: Record<number, number>;
+  /** Bible relay XP, per campaign day. */
+  relay: Record<number, number>;
   layout: unknown;
 };
 const progressKey = (id: string) => `progress-${id}`;
@@ -264,6 +266,7 @@ const readProgress = (id: string): LocalProgress => ({
   feast: null,
   hunt: {},
   tree: {},
+  relay: {},
   layout: null,
   ...JSON.parse(localStorage.getItem(progressKey(id)) ?? "{}"),
 });
@@ -296,6 +299,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
       feastXp: p.feast ?? 0,
       huntXp: p.hunt,
       treeXp: p.tree,
+      relayXp: p.relay,
       layout: p.layout,
       xpFrom,
     };
@@ -312,7 +316,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     by<{ data: unknown }>(supabase.from("village_layout").select("data").eq("child_id", child.id).eq("campaign_id", c.id!)),
   ]);
   const of = (s: string) => steps.filter((x) => x.step === s).map((x) => x.day);
-  const xpOf = (s: Step | "pray" | "chest" | "tree") => Object.fromEntries(steps.filter((x) => x.step === s && x.xp != null).map((x) => [x.day, x.xp!]));
+  const xpOf = (s: Step | "pray" | "chest" | "tree" | "relay") => Object.fromEntries(steps.filter((x) => x.step === s && x.xp != null).map((x) => [x.day, x.xp!]));
   return {
     taskDays: tasks.map((t) => t.day),
     readDays: of("read"),
@@ -331,6 +335,7 @@ export async function loadProgress(child: Child): Promise<FullProgress> {
     feastXp: steps.filter((x) => x.step === "feast").reduce((n, x) => n + (x.xp ?? 0), 0),
     huntXp: Object.fromEntries(steps.filter((x) => x.step.startsWith("hunt:") && x.day >= xpFrom).map((x) => [x.step, x.xp ?? 0])),
     treeXp: xpOf("tree"),
+    relayXp: xpOf("relay"),
     layout: layout[0]?.data ?? null,
     xpFrom,
   };
@@ -469,6 +474,15 @@ export async function huntCall(child: string, action: "state" | "reveal" | "answ
     writeProgress(child, { ...p, hunt });
   }
   return view;
+}
+
+/** Demo mode of the Bible relay (lib/relay.ts): was today paid, and pay it once. */
+export const relayPaidDemo = (id: string) => readProgress(id).relay[todayDay()] != null;
+export function payRelayDemo(id: string): number {
+  if (relayPaidDemo(id)) return 0;
+  const p = readProgress(id);
+  writeProgress(id, { ...p, relay: { ...p.relay, [todayDay()]: RELAY_XP } });
+  return RELAY_XP;
 }
 
 /** The database keeps only pieces the child has unlocked. */

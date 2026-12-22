@@ -10,6 +10,7 @@ import { TreasureArt } from "@/components/TreasureArt";
 import { FEAST_DATE } from "@/content/feastQuiz";
 import { missions } from "@/content/missions";
 import { type FullProgress, getParish, loadProgress, setChildLang } from "@/lib/data";
+import { relayState } from "@/lib/relayRules";
 import { REAL_DAYS, TRIAL_DAYS, isChristmas, isChristmasEve, isTrial, localDate, now, shownDay, todayDay } from "@/lib/game/unlock";
 import { STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
@@ -266,6 +267,11 @@ export default function Home() {
           </>
         )}
 
+        {relayState(campaign) !== "closed" && (
+          <Link href="/relay" className={redBtn}>
+            📖 {t.relayTitle}
+          </Link>
+        )}
         {/* Always there: before it opens, the tree screen says how many days are left */}
         <Link href="/tree" className={redBtn}>
           🎄 {t.treeLink}
