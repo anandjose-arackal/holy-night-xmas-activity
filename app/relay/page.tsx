@@ -17,7 +17,7 @@ import { ReadAloud } from "./ReadAloud";
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
-/** Bible reading relay: opening the page gives the child the next 15 verses of the New Testament, to read aloud. */
+/** Bible reading relay: opening the page gives the child the next 15 verses of the Bible, to read aloud. */
 export default function RelayPage() {
   const { t } = useT();
   const ctx = useChild();

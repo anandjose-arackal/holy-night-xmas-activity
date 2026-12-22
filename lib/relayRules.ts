@@ -1,5 +1,5 @@
-// Bible reading relay (/relay): the children read the New Testament together, 15 verses each, from Matthew 1:1.
-// The database keeps the reading pointer; these numbers mirror supabase/migrations/031_bible_relay.sql. Change both together.
+// Bible reading relay (/relay): the children read the whole Bible together, 15 verses each, from Genesis 1:1.
+// The database keeps the reading pointer; these numbers mirror supabase/migrations/031 to 033. Change both together.
 import { daysToChristmas, DEFAULT_CAMPAIGN, now, type Campaign } from "./game/unlock.ts";
 
 export const RELAY_VERSES = 15;
