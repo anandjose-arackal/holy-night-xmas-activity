@@ -100,7 +100,7 @@ export default function RelayPage() {
               <img src={asset("/treasures/manger.webp")} alt="" width={52} height={52} className="drop-shadow-[0_0_10px_rgba(255,214,90,0.8)]" />
             </div>
             <p className="text-sm font-semibold">
-              {fill(t.relayPercent, { p: relay.percent })}
+              {relay.percent}%
               {relay.round > 1 && <b className="block text-[#ffe48a]">🏆 {fill(t.relayRounds, { n: relay.round - 1 })}</b>}
             </p>
           </section>
