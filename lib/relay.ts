@@ -1,16 +1,16 @@
-// Calls of the Bible reading relay (SQL 031 to 033). Demo mode keeps its own pointer in this browser.
+// Calls of the Bible reading relay (SQL 031 to 034). Demo mode keeps its own pointer in this browser.
 import { listBooks, readChapter, step } from "@/lib/bible";
 import { payRelayDemo, relayPaidDemo, supabase } from "@/lib/data";
-import { MATTHEW, onePortionDay, portionOf, relayState, type Relay, type RelayVerse } from "@/lib/relayRules";
+import { MATTHEW, portionOf, relayState, type Relay, type RelayVerse } from "@/lib/relayRules";
 
 type Pos = { b: number; c: number; v: number }; // the next verse to give out
 type Portion = { round: number; verses: RelayVerse[] };
-type Demo = { next: Pos; round: number; open: Record<string, Portion>; last?: Record<string, Portion> };
+type Demo = { next: Pos; round: number; open: Record<string, Portion> };
 const KEY = "relay-demo";
 const START: Pos = { b: 1, c: 1, v: 1 }; // Genesis 1:1
 const read = (): Demo => JSON.parse(localStorage.getItem(KEY) ?? "null") ?? { next: START, round: 1, open: {} };
 
-/** The verses this child is reading: the ones not finished yet, else the next from the shared pointer (23 Dec: only one portion). */
+/** The verses this child is reading: the ones not finished yet, else the next from the shared pointer. */
 export async function relayOpen(child: string): Promise<Relay> {
   if (supabase) {
     const { data, error } = await supabase.rpc("relay_open", { p_child: child });
@@ -18,8 +18,6 @@ export async function relayOpen(child: string): Promise<Relay> {
     return data as Relay;
   }
   if (relayState() !== "open") throw new Error("closed");
-  const last = read().last?.[child];
-  if (!read().open[child] && last && onePortionDay()) return { done: true, paid: true, percent: 0, ...last };
   if (!read().open[child]) {
     const books = await listBooks();
     const { next, round } = read();
@@ -38,7 +36,7 @@ export async function relayOpen(child: string): Promise<Relay> {
       localStorage.setItem(KEY, JSON.stringify({ ...now, next: at ?? START, round: at ? round : round + 1, open: { ...now.open, [child]: { round, verses } } }));
   }
   const r = read().open[child];
-  return { done: false, paid: relayPaidDemo(child), round: r.round, percent: 0, verses: r.verses };
+  return { paid: relayPaidDemo(child), round: r.round, percent: 0, verses: r.verses };
 }
 
 /** The child finished their verses. Returns the XP paid: the first finished each day pays, more pay 0. */
@@ -49,7 +47,6 @@ export async function relayDone(child: string): Promise<number> {
     return data as number;
   }
   const d = read();
-  d.last = { ...d.last, [child]: d.open[child] };
   delete d.open[child];
   localStorage.setItem(KEY, JSON.stringify(d));
   return payRelayDemo(child);

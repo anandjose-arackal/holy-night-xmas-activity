@@ -1,18 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { onePortionDay, portionOf, readingMs, relayRange, relayState } from "./relayRules.ts";
+import { portionOf, readingMs, relayRange, relayState } from "./relayRules.ts";
 
 test("the relay is open 23 to 25 Dec, Kerala time", () => {
   assert.equal(relayState(undefined, new Date("2026-12-22T18:29:00Z")), "soon");
   assert.equal(relayState(undefined, new Date("2026-12-22T18:31:00Z")), "open"); // 23 Dec, 00:01
   assert.equal(relayState(undefined, new Date("2026-12-25T18:29:00Z")), "open"); // 25 Dec, 23:59
   assert.equal(relayState(undefined, new Date("2026-12-25T18:31:00Z")), "closed");
-});
-
-test("one portion each on 23 Dec only", () => {
-  assert.equal(onePortionDay(undefined, new Date("2026-12-22T18:31:00Z")), true); // 23 Dec, 00:01
-  assert.equal(onePortionDay(undefined, new Date("2026-12-23T18:29:00Z")), true);
-  assert.equal(onePortionDay(undefined, new Date("2026-12-23T18:31:00Z")), false);
 });
 
 test("10 verses in the Old Testament, 15 in the New", () => {

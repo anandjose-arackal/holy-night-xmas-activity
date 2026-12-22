@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BackIcon, Divider, roundBtn } from "@/components/day";
 import { useConfetti } from "@/components/Game";
 import { useXpPop } from "@/components/XpPop";
@@ -9,7 +9,7 @@ import { asset } from "@/lib/asset";
 import { RELAY_XP } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { relayDone, relayOpen } from "@/lib/relay";
-import { onePortionDay, readingMs, relayRange, relayState, type Relay } from "@/lib/relayRules";
+import { readingMs, relayRange, relayState, type Relay } from "@/lib/relayRules";
 import { play } from "@/lib/sound";
 import { parch, redBtn, xpPill } from "@/lib/ui";
 import { useChild } from "@/lib/useChild";
@@ -27,6 +27,7 @@ export default function RelayPage() {
   const [finished, setFinished] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const end = useRef<HTMLDivElement>(null); // just after the last verse
   const xpPop = useXpPop();
   const confetti = useConfetti();
 
@@ -37,7 +38,7 @@ export default function RelayPage() {
     try {
       const r = await relayOpen(id);
       setRelay(r);
-      setFinished(r.done);
+      setFinished(false);
       window.scrollTo({ top: 0 });
     } catch {
       setFailed(true);
@@ -66,24 +67,25 @@ export default function RelayPage() {
   }
 
   const reading = relay && !finished;
+  const compact = state === "open" && !finished; // while reading, the verses get the room of the title
   const shut = state === "soon" || state === "closed";
 
   return (
     <main className="relative isolate z-[31] flex min-h-dvh flex-col bg-[#101a3f] px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-ink">
       {/* z-[31]: this page brings its own scenery, so it covers the snowy village (SnowFooter, z-30) */}
       {/* The night over Bethlehem stays put while the page scrolls */}
-      <div aria-hidden className="fixed inset-0 -z-10 bg-cover bg-top" style={{ backgroundImage: `linear-gradient(rgba(10,16,48,0.15), rgba(10,16,48,0.65)), url(${asset("/bg/village-tall-night.webp")})` }} />
+      <div aria-hidden className="fixed inset-0 -z-10 bg-cover bg-top" style={{ backgroundImage: `linear-gradient(rgba(10,16,48,0) 12%, rgba(10,16,48,0.6) 22%, rgba(10,16,48,0.6)), url(${asset("/bg/relay-scroll.webp")})` }} />
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4">
-        <header className="relative flex flex-col items-center gap-1 pt-1 text-center">
+        <header className={`relative flex flex-col items-center gap-1 text-center ${compact ? "min-h-12 justify-center px-13" : "pt-1"}`}>
           <Link href="/home" aria-label={t.back} className={`${roundBtn} absolute top-0 left-0`}>
             <BackIcon width={24} height={24} strokeWidth={3} />
           </Link>
-          {/* eslint-disable-next-line @next/next/no-img-element -- small local art */}
-          <img src={asset("/treasures/star.webp")} alt="" width={84} height={84} className="drop-shadow-[0_0_22px_rgba(255,214,90,0.95)] motion-safe:animate-[glow_3s_ease-in-out_infinite]" />
-          <h1 className="font-display text-3xl leading-tight font-black text-balance text-[#ffe7a3] [text-shadow:0_2px_0_#5a0e12,0_4px_12px_rgba(0,0,0,0.8)]">{t.relayTitle}</h1>
-          <p className="max-w-xs leading-snug font-semibold text-balance text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">{t.relayIntro}</p>
-          <p className={`${xpPill} mt-1 min-h-10 text-sm whitespace-normal!`}>⭐ {fill(t.relayXpNote, { xp: RELAY_XP })}</p>
+          {/* Room for the star in the picture */}
+          {!compact && <div aria-hidden className="h-[84px]" />}
+          <h1 className={compact ? "sr-only" : "font-display text-3xl leading-tight font-black text-balance text-[#ffe7a3] [text-shadow:0_2px_0_#5a0e12,0_4px_12px_rgba(0,0,0,0.8)]"}>{t.relayTitle}</h1>
+          {!compact && <p className="max-w-xs leading-snug font-semibold text-balance text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">{t.relayIntro}</p>}
+          <p className={`${xpPill} min-h-10 text-sm whitespace-normal!`}>⭐ {fill(t.relayXpNote, { xp: RELAY_XP })}</p>
         </header>
 
         {/* Everyone's reading: the star walks to the manger */}
@@ -125,13 +127,9 @@ export default function RelayPage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- small local art */}
             <img src={asset("/treasures/trumpetAngel.webp")} alt="" width={150} height={150} className="drop-shadow-[0_0_18px_rgba(255,214,90,0.9)] motion-safe:animate-[hunt-pop_.6s_ease-out]" />
             <p className="font-display text-2xl leading-snug font-black text-balance text-crimson-dark">{fill(t.relayThanks, { ref: relayRange(relay.verses) })}</p>
-            {relay.done || onePortionDay(ctx?.campaign) ? (
-              <p className="font-semibold text-balance">{t.relayTomorrow}</p>
-            ) : (
-              <button type="button" className={`${redBtn} w-full`} disabled={busy} onClick={open}>
-                📖 {t.relayNext}
-              </button>
-            )}
+            <button type="button" className={`${redBtn} w-full`} disabled={busy} onClick={open}>
+              📖 {t.relayNext}
+            </button>
           </section>
         )}
 
@@ -157,13 +155,14 @@ export default function RelayPage() {
                   </p>
                 </div>
               ))}
+              <div ref={end} aria-hidden className="h-px" />
             </div>
           </article>
         )}
         {reading && <div className="h-48 shrink-0" aria-hidden />}
       </div>
 
-      {reading && <ReadAloud key={`${relay.round}-${relayRange(relay.verses)}`} requiredMs={readingMs(relay.verses)} busy={busy} onFinish={finish} t={t} />}
+      {reading && <ReadAloud key={`${relay.round}-${relayRange(relay.verses)}`} requiredMs={readingMs(relay.verses)} end={end} busy={busy} onFinish={finish} t={t} />}
       {xpPop.node}
       {confetti.node}
     </main>
