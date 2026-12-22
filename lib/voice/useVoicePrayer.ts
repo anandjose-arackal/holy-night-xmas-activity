@@ -27,7 +27,8 @@ export function toVoiceError(e: unknown): VoiceError {
 
 type Shown = { confirmedMs: number; optimisticMs: number; speaking: boolean; nudge: boolean };
 
-export function useVoicePrayer({ requiredMs, onVerified }: { requiredMs: number; onVerified: (speechSeconds: number) => void }) {
+/** `noLimit`: keep listening however long it takes (the Bible relay); otherwise it gives up after a while. */
+export function useVoicePrayer({ requiredMs, onVerified, noLimit = false }: { requiredMs: number; onVerified: (speechSeconds: number) => void; noLimit?: boolean }) {
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [error, setError] = useState<VoiceError | null>(null);
   const [autoPaused, setAutoPaused] = useState(false);
@@ -100,14 +101,14 @@ export function useVoicePrayer({ requiredMs, onVerified }: { requiredMs: number;
       if (statusRef.current === "listening") listened.current += now - last; // paused time does not count
       last = now;
       publish();
-      if (listened.current > requiredMs * 3 + 30000) {
+      if (!noLimit && listened.current > requiredMs * 3 + 30000) {
         op.current++;
         counter.current.cut();
         teardown();
         set("timeout");
       }
     }, TICK_MS);
-  }, [publish, requiredMs, teardown, set]);
+  }, [publish, requiredMs, noLimit, teardown, set]);
 
   const pause = useCallback(
     (auto = false) => {
