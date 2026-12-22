@@ -1,7 +1,7 @@
 "use client";
 
 // The bar at the bottom of the relay: "Read aloud" turns the microphone on, the ring fills while the child reads, and
-// "I have read" opens once enough voice was heard and the last verse was on screen. Sound is checked on the phone only (lib/voice/useVoicePrayer.ts).
+// "I have read" opens, with a chime, once half of the voice was heard and the last verse is on screen. Sound is checked on the phone only (lib/voice/useVoicePrayer.ts).
 import { useEffect, useState, type RefObject } from "react";
 import { CheckIcon, MicIcon } from "@/components/day";
 import type { useT } from "@/lib/i18n";
@@ -21,22 +21,29 @@ const MIC_ERR = {
 } as const satisfies Record<VoiceError, keyof T>;
 
 export function ReadAloud({ requiredMs, end, busy, onFinish, t }: { requiredMs: number; end: RefObject<HTMLElement | null>; busy: boolean; onFinish: () => void; t: T }) {
-  const [heard, setHeard] = useState(false);
-  const [atEnd, setAtEnd] = useState(false); // stays true: the child may scroll back up
+  const [heard, setHeard] = useState(false); // all of the voice
+  const [atEnd, setAtEnd] = useState(false);
+  const [ready, setReady] = useState(false); // stays true: the child may scroll back up
   useEffect(() => {
     // -110px: the end of the verses must be above this bar, not behind it
-    const o = new IntersectionObserver(([e]) => e.isIntersecting && setAtEnd(true), { rootMargin: "0px 0px -110px 0px" });
+    const o = new IntersectionObserver(([e]) => setAtEnd(e.isIntersecting), { rootMargin: "0px 0px -110px 0px" });
     o.observe(end.current!);
     return () => o.disconnect();
   }, [end]);
   const v = useVoicePrayer({
     requiredMs,
     noLimit: true,
-    onVerified: () => {
-      setHeard(true);
-      play("shine");
-    },
+    onVerified: () => setHeard(true),
   });
+  const { stop } = v;
+  const enough = heard || v.confirmedMs >= requiredMs / 2;
+  useEffect(() => {
+    if (ready || !atEnd || !enough) return;
+    setReady(true); // eslint-disable-line react-hooks/set-state-in-effect -- reaching the last verse is what completes the reading
+    stop();
+    play("shine");
+    navigator.vibrate?.(200);
+  }, [ready, atEnd, enough, stop]);
   const pct = heard ? 100 : Math.min(100, Math.round((v.optimisticMs / requiredMs) * 100));
   const active = v.status === "loading" || v.status === "listening" || v.status === "paused";
   const label =
@@ -48,20 +55,20 @@ export function ReadAloud({ requiredMs, end, busy, onFinish, t }: { requiredMs: 
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <section className={`${parch} mx-auto flex w-full max-w-md flex-col gap-2.5 p-3 text-center`}>
-        {heard && !atEnd ? (
-          <p role="status" className="font-display leading-snug font-bold text-crimson-dark">
-            {t.relayScroll} <span aria-hidden>👇</span>
-          </p>
-        ) : heard ? (
+      <section className={`${parch} mx-auto flex w-full max-w-md flex-col gap-2.5 p-3 text-center ${ready ? "shadow-[0_0_32px_8px_rgba(255,214,90,0.9)] motion-safe:animate-[hunt-pop_.6s_ease-out]" : ""}`}>
+        {ready ? (
           <>
-            <p role="status" className="flex items-center justify-center gap-2 font-display leading-snug font-bold text-[#2f7a3b]">
+            <p role="alert" className="flex items-center justify-center gap-2 font-display leading-snug font-bold text-[#2f7a3b]">
               <CheckIcon width={22} height={22} strokeWidth={3.5} className="shrink-0" /> {t.relayHeard}
             </p>
             <button type="button" className={`${redBtn} w-full`} disabled={busy} onClick={onFinish}>
               ✓ {t.relayFinish}
             </button>
           </>
+        ) : heard ? (
+          <p role="status" className="font-display leading-snug font-bold text-crimson-dark">
+            {t.relayScroll} <span aria-hidden>👇</span>
+          </p>
         ) : active ? (
           <div className="flex items-center gap-3">
             <div className="relative flex size-18 shrink-0 items-center justify-center">
