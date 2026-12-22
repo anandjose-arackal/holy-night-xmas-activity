@@ -1,8 +1,8 @@
 "use client";
 
 // The bar at the bottom of the relay: "Read aloud" turns the microphone on, the ring fills while the child reads, and
-// "I have read" opens once enough voice was heard. Sound is checked on the phone only (lib/voice/useVoicePrayer.ts).
-import { useState } from "react";
+// "I have read" opens once enough voice was heard and the last verse was on screen. Sound is checked on the phone only (lib/voice/useVoicePrayer.ts).
+import { useEffect, useState, type RefObject } from "react";
 import { CheckIcon, MicIcon } from "@/components/day";
 import type { useT } from "@/lib/i18n";
 import { play } from "@/lib/sound";
@@ -20,8 +20,15 @@ const MIC_ERR = {
   unknown: "micUnknown",
 } as const satisfies Record<VoiceError, keyof T>;
 
-export function ReadAloud({ requiredMs, busy, onFinish, t }: { requiredMs: number; busy: boolean; onFinish: () => void; t: T }) {
+export function ReadAloud({ requiredMs, end, busy, onFinish, t }: { requiredMs: number; end: RefObject<HTMLElement | null>; busy: boolean; onFinish: () => void; t: T }) {
   const [heard, setHeard] = useState(false);
+  const [atEnd, setAtEnd] = useState(false); // stays true: the child may scroll back up
+  useEffect(() => {
+    // -110px: the end of the verses must be above this bar, not behind it
+    const o = new IntersectionObserver(([e]) => e.isIntersecting && setAtEnd(true), { rootMargin: "0px 0px -110px 0px" });
+    o.observe(end.current!);
+    return () => o.disconnect();
+  }, [end]);
   const v = useVoicePrayer({
     requiredMs,
     noLimit: true,
@@ -42,7 +49,11 @@ export function ReadAloud({ requiredMs, busy, onFinish, t }: { requiredMs: numbe
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <section className={`${parch} mx-auto flex w-full max-w-md flex-col gap-2.5 p-3 text-center`}>
-        {heard ? (
+        {heard && !atEnd ? (
+          <p role="status" className="font-display leading-snug font-bold text-crimson-dark">
+            {t.relayScroll} <span aria-hidden>👇</span>
+          </p>
+        ) : heard ? (
           <>
             <p role="status" className="flex items-center justify-center gap-2 font-display leading-snug font-bold text-[#2f7a3b]">
               <CheckIcon width={22} height={22} strokeWidth={3.5} className="shrink-0" /> {t.relayHeard}

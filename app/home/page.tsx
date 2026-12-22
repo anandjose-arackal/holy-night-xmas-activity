@@ -12,7 +12,7 @@ import { missions } from "@/content/missions";
 import { type FullProgress, getParish, loadProgress, setChildLang } from "@/lib/data";
 import { relayState } from "@/lib/relayRules";
 import { REAL_DAYS, TRIAL_DAYS, isChristmas, isChristmasEve, isTrial, localDate, now, shownDay, todayDay } from "@/lib/game/unlock";
-import { STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game/xp";
+import { RELAY_XP, STEPS, XP, balance, currentStreak, earned, type Step } from "@/lib/game/xp";
 import { useT } from "@/lib/i18n";
 import { asset } from "@/lib/asset";
 import { avatars, parch, pill, redBtn, tag } from "@/lib/ui";
@@ -184,6 +184,19 @@ export default function Home() {
             onOpened={(xp) => setProg((p) => p && { ...p, chestXp: { ...p.chestXp, [today]: xp } })}
           />
         )}
+        {relayState(campaign) !== "closed" && (
+          <Link
+            href="/relay"
+            className="flex flex-col items-center gap-2 rounded-3xl border-[3px] border-[#f5c542] bg-cover bg-top px-4 pt-3 pb-4 text-center shadow-[0_0_24px_rgba(255,214,90,0.55)] transition active:scale-[0.98]"
+            style={{ backgroundImage: `linear-gradient(rgba(10,16,48,0.2), rgba(10,16,48,0.75)), url(${asset("/bg/relay-scroll.webp")})` }}
+          >
+            {/* Room for the star in the picture */}
+            <span aria-hidden className="h-20" />
+            <span className="font-display text-2xl leading-tight font-black text-balance text-[#ffe7a3] [text-shadow:0_2px_0_#5a0e12,0_4px_12px_rgba(0,0,0,0.8)]">{t.relayTitle}</span>
+            <span className="text-sm font-bold text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.9)]">{relayState(campaign) === "soon" ? t.relaySoon : `⭐ ${t.relayXpNote.replace("{xp}", String(RELAY_XP))}`}</span>
+            <span className={`${redBtn} w-full`}>📖 {t.relayRead}</span>
+          </Link>
+        )}
         {prog && localDate(now(), "Asia/Kolkata").slice(5) === FEAST_DATE && (
           // shortcut: feast quiz card on 6 December only; drop with the quiz after the feast
           <Link href="/feast" className={`${parch} flex items-center gap-3 px-4 py-3`}>
@@ -267,11 +280,6 @@ export default function Home() {
           </>
         )}
 
-        {relayState(campaign) !== "closed" && (
-          <Link href="/relay" className={redBtn}>
-            📖 {t.relayTitle}
-          </Link>
-        )}
         {/* Always there: before it opens, the tree screen says how many days are left */}
         <Link href="/tree" className={redBtn}>
           🎄 {t.treeLink}
