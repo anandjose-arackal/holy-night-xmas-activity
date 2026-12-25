@@ -318,71 +318,140 @@ function line(ctx: CanvasRenderingContext2D, text: string, y: number, font: (siz
   ctx.fillText(text, CARD_W / 2, y);
 }
 
+/** Where the photo sits on the certificate: the dialog lays its drag area over the same circle. */
+export const PHOTO = { x: CARD_W / 2, y: 535, r: 160 };
+
+export type Crop = { zoom: number; fx: number; fy: number };
+
+/** The square of a w×h photo to show: `zoom` 1 is the largest square, `fx`/`fy` (0..1) slide it across the photo. */
+export function cropSquare(w: number, h: number, { zoom, fx, fy }: Crop) {
+  const side = Math.min(w, h) / zoom;
+  return { sx: fx * (w - side), sy: fy * (h - side), side };
+}
+
+/** The crop after dragging the photo by dx, dy (in circle widths), stopping at the photo's edges. */
+export function dragCrop(w: number, h: number, c: Crop, dx: number, dy: number): Crop {
+  const { side } = cropSquare(w, h, c);
+  const move = (f: number, d: number, room: number) => (room > 0 ? Math.min(1, Math.max(0, f - (d * side) / room)) : f);
+  return { ...c, fx: move(c.fx, dx, w - side), fy: move(c.fy, dy, h - side) };
+}
+
+/** The crop at another zoom, keeping the middle of the circle where it is (as far as the photo's edges allow). */
+export function zoomCrop(w: number, h: number, c: Crop, zoom: number): Crop {
+  const a = cropSquare(w, h, c), { side } = cropSquare(w, h, { ...c, zoom });
+  const keep = (f: number, start: number, room: number) => (room > 0 ? Math.min(1, Math.max(0, (start + (a.side - side) / 2) / room)) : f);
+  return { zoom, fx: keep(c.fx, a.sx, w - side), fy: keep(c.fy, a.sy, h - side) };
+}
+
 /**
  * The end-of-Advent certificate (1080×1920, the same size as the verse picture). All text comes in already translated:
- * `ribbon` on the frame's top edge, then `intro`, the child's `name`, `parish`, `journey`, one line of `stats`,
- * the won badges' `icons` in rows of seven, and `footer`.
+ * `ribbon` on the frame's top edge, the `photo` (or the league's logo) in a gold ring, then `intro`, the `name`,
+ * `parish`, `journey`, one line of `stats`, the won badges' `icons` in rows of seven, and `footer`.
  */
 export function drawCertificate(
   ctx: CanvasRenderingContext2D,
-  o: { ribbon: string; intro: string; name: string; parish?: string; journey: string; stats: string; icons: string[]; footer: string; font: string; bg: HTMLImageElement | null },
+  o: {
+    ribbon: string; intro: string; name: string; parish?: string; journey: string; stats: string; icons: string[]; footer: string; font: string;
+    bg: HTMLImageElement | null; brand: HTMLImageElement | null; league: HTMLImageElement | null; photo: HTMLCanvasElement | null; crop: Crop;
+  },
 ) {
   ctx.clearRect(0, 0, CARD_W, CARD_H);
   background(ctx, "moonlit", o.bg);
-  star(ctx, CARD_W / 2, 150, 70);
-  const px = 90, py = 300, pw = CARD_W - 180, ph = 1440;
+  if (o.brand) {
+    const h = 190, w = (h * o.brand.width) / o.brand.height;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.6)";
+    ctx.shadowBlur = 20;
+    ctx.drawImage(o.brand, (CARD_W - w) / 2, 36, w, h);
+    ctx.restore();
+  } else star(ctx, CARD_W / 2, 130, 70);
+  const px = 70, py = 300, pw = CARD_W - 140, ph = 1530;
   framedPanel(ctx, px, py, pw, ph, "#f7ead0");
+
+  // Soft gold light behind the ring
+  const { x: cx, y: cy, r } = PHOTO;
+  const glow = ctx.createRadialGradient(cx, cy, r, cx, cy, r * 2);
+  glow.addColorStop(0, "rgba(255,205,90,0.55)");
+  glow.addColorStop(1, "rgba(255,205,90,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - r * 2, py + 40, r * 4, cy + r * 2 - py - 40);
   ribbon(ctx, o.ribbon, o.font, py - 52, pw - 40);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#fffaf0";
+  ctx.fill();
+  ctx.clip();
+  if (o.photo) {
+    const { sx, sy, side } = cropSquare(o.photo.width, o.photo.height, o.crop);
+    ctx.drawImage(o.photo, sx, sy, side, side, cx - r, cy - r, r * 2, r * 2);
+  } else if (o.league) ctx.drawImage(o.league, cx - r + 24, cy - r + 24, r * 2 - 48, r * 2 - 48);
+  ctx.restore();
+  for (const [rr, w, color] of [[r + 6, 14, GOLD], [r + 20, 4, "#f5c542"]] as const) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+    ctx.lineWidth = w;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const f = (w: number) => (size: number) => `${w} ${size}px ${o.font}`;
   const maxW = pw - 140;
-  let y = py + 170;
-  line(ctx, o.intro, y, f(600), 46, maxW, "#7a5a2a");
-  y += 150;
-  line(ctx, o.name, y, f(900), 110, maxW, BURGUNDY);
-  if (o.parish) line(ctx, o.parish, (y += 110), f(700), 48, maxW, "#7a5a2a");
+  // Room left by a missing parish line or badge row is shared out between the lines
+  const air = ((o.parish ? 0 : 98) + Math.max(0, 2 - Math.ceil(o.icons.length / 7)) * 84) / 5;
+  let y = 772 + air / 2;
+  line(ctx, o.intro, y, f(600), 42, maxW, "#7a5a2a");
+  // The name: large on one line, a long one on two
+  y += 100 + air / 2;
+  const nf = fitText(o.name, maxW, 130, (s, size) => ((ctx.font = f(900)(size)), ctx.measureText(s).width), 100, 30, 1.2);
+  ctx.font = f(900)(nf.size);
+  ctx.fillStyle = BURGUNDY;
+  nf.lines.forEach((l, i) => ctx.fillText(l, CARD_W / 2, y + (i - (nf.lines.length - 1) / 2) * nf.size * nf.lh));
+  if (o.parish) line(ctx, o.parish, (y += 98), f(700), 44, maxW, "#7a5a2a");
+  swash(ctx, CARD_W / 2, (y += 78 + air), GOLD);
 
   // The journey sentence, wrapped
-  const fit = fitText(o.journey, maxW, 260, (s, size) => ((ctx.font = f(700)(size)), ctx.measureText(s).width), 56, 36, 1.45);
+  const fit = fitText(o.journey, maxW, 215, (s, size) => ((ctx.font = f(700)(size)), ctx.measureText(s).width), 50, 34, 1.4);
   ctx.font = f(700)(fit.size);
   ctx.fillStyle = BURGUNDY;
-  y += 130;
+  y += 82 + air;
   fit.lines.forEach((l, i) => ctx.fillText(l, CARD_W / 2, y + i * fit.size * fit.lh));
-  y += fit.lines.length * fit.size * fit.lh + 60;
+  y += fit.lines.length * fit.size * fit.lh + 42 + air;
 
   // Days and village level in a ruby pill
-  ctx.font = f(800)(54);
-  const sw = Math.min(maxW, ctx.measureText(o.stats).width + 120);
-  const pill = ctx.createLinearGradient(0, y - 55, 0, y + 55);
+  ctx.font = f(800)(48);
+  const sw = Math.min(maxW, ctx.measureText(o.stats).width + 110);
+  const pill = ctx.createLinearGradient(0, y - 48, 0, y + 48);
   pill.addColorStop(0, "#c62a32");
   pill.addColorStop(1, "#7e1418");
   ctx.fillStyle = pill;
-  roundRect(ctx, (CARD_W - sw) / 2, y - 55, sw, 110, 55);
+  roundRect(ctx, (CARD_W - sw) / 2, y - 48, sw, 96, 48);
   ctx.fill();
   ctx.lineWidth = 5;
   ctx.strokeStyle = "#f5c542";
   ctx.stroke();
   ctx.fillStyle = "#ffffff";
   ctx.fillText(o.stats, CARD_W / 2, y + 4, sw - 60);
-  y += 150;
+  y += 108 + air;
 
   // Won badges, seven to a row (14 badges fit in two)
-  ctx.font = `80px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.font = `62px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
   for (let r = 0; r * 7 < o.icons.length; r++) {
     const row = o.icons.slice(r * 7, r * 7 + 7);
-    row.forEach((icon, i) => ctx.fillText(icon, CARD_W / 2 + (i - (row.length - 1) / 2) * 112, y + r * 112));
+    row.forEach((icon, i) => ctx.fillText(icon, CARD_W / 2 + (i - (row.length - 1) / 2) * 100, y + r * 84));
   }
 
-  // Gold rule, then the footer at the bottom of the frame
-  const fy = py + ph - 130;
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(CARD_W / 2 - 220, fy - 60);
-  ctx.lineTo(CARD_W / 2 + 220, fy - 60);
-  ctx.stroke();
-  diamond(ctx, CARD_W / 2, fy - 60, 24);
-  line(ctx, o.footer, fy + 10, f(800), 52, maxW, BURGUNDY);
+  // Gold rule, then the footer at the bottom of the frame. With a photo in the ring, the league's logo sits on the rule.
+  const fy = py + ph - 80;
+  const logo = o.photo && o.league;
+  const gap = logo ? 80 : 30;
+  ctx.fillStyle = GOLD;
+  ctx.fillRect(CARD_W / 2 - gap - 220, fy - 82, 220, 4);
+  ctx.fillRect(CARD_W / 2 + gap, fy - 82, 220, 4);
+  if (logo) ctx.drawImage(logo, CARD_W / 2 - 60, fy - 150, 120, 120);
+  else diamond(ctx, CARD_W / 2, fy - 80, 24);
+  line(ctx, o.footer, fy + 6, f(800), 44, maxW, BURGUNDY);
 }

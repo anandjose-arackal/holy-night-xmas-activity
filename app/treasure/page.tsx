@@ -145,7 +145,7 @@ export default function Treasure() {
             📜 {t.certButton}
           </button>
         )}
-        {cert && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
+        {cert && <Certificate child={child} prog={prog} christmas={campaign.christmas} onClose={() => setCert(false)} />}
 
         {selPiece && sel && (
           <section className={`${parch} sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 p-4`} aria-live="polite">

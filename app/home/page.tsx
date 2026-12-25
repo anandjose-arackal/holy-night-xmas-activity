@@ -140,7 +140,7 @@ export default function Home() {
             </button>
           </section>
         )}
-        {cert && prog && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
+        {cert && prog && <Certificate child={child} prog={prog} christmas={campaign.christmas} onClose={() => setCert(false)} />}
 
         <Ribbon
           title={t.dailyActivities}

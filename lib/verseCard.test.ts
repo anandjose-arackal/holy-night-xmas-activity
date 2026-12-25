@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fitText, splitLead } from "./verseCard.ts";
+import { cropSquare, dragCrop, fitText, splitLead, zoomCrop } from "./verseCard.ts";
 
 const measure = (s: string, size: number) => s.length * size * 0.5; // fake: each character is half the font size wide
 
@@ -41,4 +41,17 @@ test("splitLead takes a short first sentence as the lead", () => {
     "",
     "Jesus said: Keep watch and be ready, because you do not know when I will come back home. Be ready.",
   ]); // first sentence longer than 12 words
+});
+
+test("certificate photo: the crop stays inside the picture however far it is dragged", () => {
+  for (const [w, h] of [[900, 1600], [1600, 900], [500, 500]])
+    for (const zoom of [1, 2.5, 4])
+      for (const d of [-9, -0.1, 0, 0.1, 9]) {
+        const { sx, sy, side } = cropSquare(w, h, dragCrop(w, h, { zoom, fx: 0.5, fy: 0.5 }, d, d));
+        assert.ok(sx >= 0 && sy >= 0 && sx + side <= w + 1e-6 && sy + side <= h + 1e-6);
+      }
+  const mid = (z: { sy: number; side: number }) => z.sy + z.side / 2;
+  const from = { zoom: 1, fx: 0.5, fy: 0.3 };
+  assert.ok(Math.abs(mid(cropSquare(900, 1600, from)) - mid(cropSquare(900, 1600, zoomCrop(900, 1600, from, 2)))) < 1e-6); // zoom keeps the middle
+  assert.ok(dragCrop(900, 1600, { zoom: 1, fx: 0.5, fy: 0.5 }, 0, 0.1).fy < 0.5); // dragging down shows more of the top
 });

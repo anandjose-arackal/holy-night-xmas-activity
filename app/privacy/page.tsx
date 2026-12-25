@@ -26,6 +26,9 @@ export default function Privacy() {
       <h2>What we do not collect</h2>
       <ul>
         <li>No birth dates, photos, home address or location, or anything a child types.</li>
+        <li>
+          A photo or name put on the Advent certificate stays on your device: it is never uploaded or stored by us.
+        </li>
         <li>No advertising, no tracking, and no selling or sharing of data.</li>
         <li>
           No voice recordings. Pray now uses the microphone only while that prayer is open, to check that your child is

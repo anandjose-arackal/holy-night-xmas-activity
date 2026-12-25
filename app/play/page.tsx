@@ -499,7 +499,7 @@ export default function Play() {
           </div>
         </section>
       )}
-      {cert && <Certificate child={child} prog={prog} christmas={campaign.christmas} t={t} onClose={() => setCert(false)} />}
+      {cert && <Certificate child={child} prog={prog} christmas={campaign.christmas} onClose={() => setCert(false)} />}
 
       {/* ----- tree decoration mode ----- */}
       {mode === "tree" && tree && (
