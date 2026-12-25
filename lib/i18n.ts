@@ -231,7 +231,7 @@ const en = {
   happyXmas: "Happy Christmas!",
   certButton: "My Advent certificate",
   certTitle: "Advent Certificate",
-  certIntro: "This certificate is given to",
+  certIntro: "This certificate is proudly presented to",
   certJourney: "for walking the Advent journey to Bethlehem with Jesus",
   certStats: "★ {d} / {n} days · 🏰 Level {l}",
   certFooter: "Cherupushpa Mission League · Christmas {y}",
